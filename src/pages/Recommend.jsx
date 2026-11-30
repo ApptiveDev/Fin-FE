@@ -234,7 +234,6 @@ export default function Recommend() {
       onPrev={go(0)}
       onNext={isLoggedIn ? go(2) : startAnalysis}
       nextLabel={isLoggedIn ? undefined : "분석하기"}
-      bankRequired={isLoggedIn}
     />,
     <StepPersonalInfo    data={formData} setData={setFormData}             onPrev={go(1)} onNext={go(3)} onSkip={startAnalysis} />,
     <StepRegion          data={formData} setData={setFormData} cats={cats} onPrev={go(2)} onNext={go(4)} onSkip={startAnalysis} />,
