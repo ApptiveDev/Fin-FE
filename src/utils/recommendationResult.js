@@ -462,22 +462,28 @@ function buildMaxRateLimitCaption(p) {
 
 function buildParkingProductView(p, detail) {
   const limitCaption = buildMaxRateLimitCaption(p);
+  const maxDepositAmount = toFiniteNumber(p.maxDepositAmount);
+  const maxDepositCaption = maxDepositAmount === null ? null : formatMonthlyDeposit(maxDepositAmount);
+  const baseRate = toFiniteNumber(p.baseRate) ?? 0;
+  const maxRate = toFiniteNumber(p.maxRate) ?? 0;
 
   return {
     id: String(p.productId),
     productId: p.productId,
     category: "파킹통장",
     title: p.productName,
+    detailTitle: p.productName,
     institution: p.providerName,
+    metaInstitution: p.providerName ? `기관 ${p.providerName}` : "",
     // 부제목에서는 "예금자보호"를 보여주지 않는다(값은 depositProtection으로 그대로 보관).
     subtitle: [p.providerName, p.interestPaymentMethod]
       .filter(Boolean)
       .join(" · "),
     depositProtection: Boolean(p.depositProtection),
-    baseRate: formatRateValue(toFiniteNumber(p.baseRate) ?? 0),
-    maxRate: formatRateValue(toFiniteNumber(p.maxRate) ?? 0),
-    myRate: formatRateValue(toFiniteNumber(p.maxRate) ?? 0),
-    suitability: toFiniteNumber(p.maxRate) ?? 0,
+    baseRate: formatRateValue(baseRate),
+    maxRate: formatRateValue(maxRate),
+    myRate: formatRateValue(maxRate),
+    suitability: maxRate,
     // 단기 예적금과 같은 규칙: 이 상품이 가진 핵심 혜택(회색)/은행 우대(파랑) 키워드를 태그로 보여준다.
     // 해당하는 키워드가 없거나 상세를 아직 못 받았으면 기존 태그(예금자보호/이자 지급 방식)로 대신한다.
     tags: (() => {
@@ -487,12 +493,31 @@ function buildParkingProductView(p, detail) {
         : [p.depositProtection ? "예금자보호" : null, p.interestPaymentMethod].filter(Boolean);
     })(),
     filterTags: ["예금"],
+    productPropertyId: toFiniteNumber(p.productPropertyId),
+    productType: "파킹통장",
+    periodSummary: "수시 입출금",
+    amountSummary: maxDepositCaption ? `최대 예치 ${maxDepositCaption}` : "입출금식",
+    savingPeriod: "수시 입출금",
+    depositRange: maxDepositCaption ? `최대 ${maxDepositCaption}` : "입출금식",
+    applicationMethod: p.officialChannelName || "취급기관 앱 / 영업점",
+    target: ["가입 대상 및 조건은 취급기관에서 확인해 주세요."],
+    caution: ["최고금리 적용 한도와 이자 지급 주기를 가입 전에 확인해 주세요."],
+    rateTerm: "입출금",
+    baseRateDisplay: `${formatRateValue(baseRate)}%`,
+    maxRateDisplay: `${formatRateValue(maxRate)}%`,
+    rateNotice: RATE_NOTICE,
+    rateConditions: [],
+    providerName: p.providerName || null,
+    officialChannelUrl: p.officialChannelUrl || null,
+    officialChannelName: p.officialChannelName || null,
     applyUrl: p.applyUrl || null,
     // 파킹통장은 로그인 여부와 무관하게 공개되는 공시금리라 "내가 받을 금리" 대신
     // 최고금리가 실제로 적용되는 잔액 구간을 보여준다.
     ratePillLabel: "최고금리 적용한도",
     // 공시에 최고금리 적용 한도가 없는 상품(파킹통장 45개 중 26개)은 값이 비어 알약이 빈칸으로 보이므로 문구로 채운다.
     ratePillValue: limitCaption ?? "정보 없음",
+    maxRateApplicableMaxAmount: toFiniteNumber(p.maxRateApplicableMaxAmount),
+    maxDepositAmount,
   };
 }
 
@@ -537,7 +562,9 @@ function buildDepositSavingsProductView(p, detail) {
     productId: p.productId,
     category: "단기 예·적금",
     title: p.productName,
+    detailTitle: p.productName,
     institution: p.providerName,
+    metaInstitution: p.providerName ? `기관 ${p.providerName}` : "",
     subtitle: [p.providerName, p.saveTrm ? `${p.saveTrm}개월` : null, typeLabel].filter(Boolean).join(" · "),
     baseRate: formatRateValue(toFiniteNumber(p.baseRate) ?? 0),
     maxRate: formatRateValue(toFiniteNumber(p.achievableRate) ?? 0),
@@ -549,7 +576,24 @@ function buildDepositSavingsProductView(p, detail) {
     // 카드 금리 영역에 "내가 받을 금리 / 예상 세후 실수령액"을 보여주기 위한 값(값이 없으면 빈 문자열이라 가려져 보인다).
     netReturnDisplay: formatNetReturn(p.netReturn) ?? "",
     filterTags: [typeLabel].filter(Boolean),
-    applyUrl: null,
+    productPropertyId: toFiniteNumber(p.productPropertyId),
+    productType: typeLabel || "예·적금",
+    periodSummary: saveTrm ? `${saveTrm}개월` : "상품별 상이",
+    amountSummary: principalCaption || "상품별 납입 조건 확인",
+    savingPeriod: saveTrm ? `${saveTrm}개월 만기` : "상품별 상이",
+    depositRange: principalCaption || "상품별 납입 조건 확인",
+    applicationMethod: p.officialChannelName || "취급기관 앱 / 영업점",
+    target: ["가입 대상 및 조건은 취급기관에서 확인해 주세요."],
+    caution: ["우대금리 적용 조건과 중도 해지 시 유의 사항을 가입 전에 확인해 주세요."],
+    rateTerm: saveTrm ? `${saveTrm}개월` : "상품별 상이",
+    baseRateDisplay: `${formatRateValue(toFiniteNumber(p.baseRate) ?? 0)}%`,
+    maxRateDisplay: `${formatRateValue(toFiniteNumber(p.achievableRate) ?? 0)}%`,
+    rateNotice: RATE_NOTICE,
+    rateConditions: [],
+    providerName: p.providerName || null,
+    officialChannelUrl: p.officialChannelUrl || null,
+    officialChannelName: p.officialChannelName || null,
+    applyUrl: p.applyUrl || null,
     // 기존 "내가 받을 금리" 바는 그대로 두고, 그 아래에 원금·납입 조건을 추가로 보여준다.
     contributionCaption: principalCaption,
   };
@@ -593,6 +637,16 @@ export function shortTermNeedsDetail(result, productId) {
 
 export function findProductViewById(result, productId) {
   if (!result || productId === undefined || productId === null) return null;
+
+  const parkingProduct = asArray(result.parkingProducts).find(
+    (item) => String(item.productId) === String(productId),
+  );
+  if (parkingProduct) return buildParkingProductView(parkingProduct);
+
+  const depositSavingsProduct = asArray(result.depositSavingsProducts).find(
+    (item) => String(item.productId) === String(productId),
+  );
+  if (depositSavingsProduct) return buildDepositSavingsProductView(depositSavingsProduct);
 
   const indices = buildIndices(result);
   const id = String(productId);
