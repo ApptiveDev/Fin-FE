@@ -539,10 +539,15 @@ export default function ProductDetail() {
     () => getActiveRecommendationResult(location),
     [location],
   );
-  const product = useMemo(
+  const cachedProduct = useMemo(
     () => findProductViewById(recommendationResult, productId),
     [recommendationResult, productId],
   );
+  const [directDetail, setDirectDetail] = useState(null);
+  const [detailError, setDetailError] = useState(null);
+  const [detailRetry, setDetailRetry] = useState(0);
+  const product = cachedProduct || (String(directDetail?.productId) === productId
+    ? findProductViewById({ productDetails: [directDetail] }, productId) : null);
   const { accessToken } = useAuth();
   const [isApplicationFallbackOpen, setIsApplicationFallbackOpen] = useState(false);
   const [isFavoriteLoginOpen, setIsFavoriteLoginOpen] = useState(false);
@@ -552,10 +557,13 @@ export default function ProductDetail() {
   const [rightPanelOffset, setRightPanelOffset] = useState(0);
 
   useEffect(() => {
-    if (!recommendationResult) {
-      navigate("/recommend", { replace: true });
-    }
-  }, [recommendationResult, navigate]);
+    if (cachedProduct) return;
+    const controller = new AbortController();
+    client.post(`/search/products/${productId}/detail`, {}, { ...withAuth(accessToken), signal: controller.signal })
+      .then((response) => { if (!controller.signal.aborted) { setDirectDetail(response.data); setDetailError(null); } })
+      .catch((error) => { if (!controller.signal.aborted) setDetailError({ productId, message: error.response?.data?.message || "상품 정보를 불러오지 못했어요." }); });
+    return () => controller.abort();
+  }, [accessToken, cachedProduct, productId, detailRetry]);
 
   // "기본금리/최고금리" 카드가 왼쪽 "상품 안내" 카드와 같은 높이에서 시작하도록,
   // 태그 줄바꿈/제목 줄바꿈 등으로 달라지는 왼쪽 헤더 영역의 실제 높이를 측정해 오른쪽 패널에 반영한다.
@@ -600,7 +608,8 @@ export default function ProductDetail() {
     };
   }, [accessToken, product?.productPropertyId]);
 
-  if (!recommendationResult) return null;
+  if (!product && detailError?.productId !== productId) return <p className="py-24 text-center" role="status">상품 정보를 불러오는 중이에요.</p>;
+  if (!product && detailError?.productId === productId) return <div className="py-24 text-center" role="alert">{detailError.message}<button onClick={() => { setDetailError(null); setDetailRetry((value) => value + 1); }}>다시 시도</button></div>;
 
   if (!product) {
     return (

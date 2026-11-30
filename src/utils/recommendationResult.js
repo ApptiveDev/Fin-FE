@@ -234,8 +234,8 @@ function buildProductView(id, indices, monthlySavingsGoal) {
   const rate = govRates.get(id) || bankRates.get(id) || subscriptionRates.get(id);
   const detail = details.get(id);
 
-  const isSubscription = Boolean(rate?.isSubscription) || subscriptionRates.has(id);
-  const isGovernment = govMatches.has(id) || govRates.has(id) || Boolean(detail?.government);
+  const isSubscription = detail?.productType === "SUBSCRIPTION" || Boolean(rate?.isSubscription) || subscriptionRates.has(id);
+  const isGovernment = detail?.productType === "POLICY" || govMatches.has(id) || govRates.has(id) || Boolean(detail?.government);
   const category = isSubscription
     ? "청약 상품"
     : isGovernment
