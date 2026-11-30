@@ -6,8 +6,14 @@ import EditFieldModal from "../components/MyPageEditModals";
 import { MOCK_SAVINGS_GOALS } from "../data/mypage";
 import heartIcon from "../assets/green_heart.png";
 import { useAuth } from "../context/AuthContext";
-import { buildRecommendationRequestFromProfile } from "../utils/recommendationPayload";
+import { buildRecommendationRequestFromProfile, buildSelectedKeywordsFromProfile } from "../utils/recommendationPayload";
 import { runProductSearch } from "../utils/productSearch";
+import {
+  categoryOfGoalKey,
+  goalsFromProfile,
+  profilePatchFromGoal,
+} from "../utils/savingsGoals";
+import { dropCachedRecommendation } from "../utils/recommendationResult";
 import { keywordLabel } from "../utils/productLabels";
 import CalendarAlertButton from "../components/CalendarAlertButton";
 import AlertSetupModal from "../components/AlertSetupModal";
@@ -742,14 +748,12 @@ export default function MyPage() {
   const [editingField, setEditingField] = useState(null);
   const [resubmitting, setResubmitting] = useState(false);
   const [resubmitError, setResubmitError] = useState(null);
+  // mock 모드(백엔드 없음)에서만 화면 상태로 목표를 들고, 실제 모드는 서버 프로필 값만 쓴다.
+  const [mockSavingsGoals, setMockSavingsGoals] = useState(MOCK_SAVINGS_GOALS);
   const [alertState, setAlertState] = useState(loadCalendarNotifications);
   const [alertSetup, setAlertSetup] = useState(null);
   const [alertEmail, setAlertEmail] = useState("");
   const [alertEmailError, setAlertEmailError] = useState("");
-  // 대분류별 저축 목표는 아직 백엔드가 저장하지 못해 화면에서만 들고 있는 상태다.
-  const [savingsGoals, setSavingsGoals] = useState(
-    isMockMode() ? MOCK_SAVINGS_GOALS : { shortTerm: null, longTerm: null },
-  );
   const { profile, categories, optionTagsByCategory, favorites, showComparisonNotice, loading, updateProfile, removeFavorite } =
     useMyPage();
 
@@ -760,8 +764,23 @@ export default function MyPage() {
     if (result.ok) setEditingField(null);
   };
 
-  const handleSaveSavingsGoal = (key, goal) => {
-    setSavingsGoals((prev) => ({ ...prev, [key]: goal }));
+  // 대분류별 저축 목표는 서버 프로필(저축 기간 + depositAmount/monthlySavingsGoal)에서 만든다.
+  const savingsGoals = useMemo(
+    () => (isMockMode() ? mockSavingsGoals : goalsFromProfile(profile, categories)),
+    [mockSavingsGoals, profile, categories],
+  );
+
+  const handleSaveSavingsGoal = async (key, goal) => {
+    if (isMockMode()) {
+      setMockSavingsGoals((prev) => ({ ...prev, [key]: goal }));
+      setEditingField(null);
+      return;
+    }
+
+    const result = await updateProfile(profilePatchFromGoal(key, goal, profile, categories));
+    if (!result.ok) return; // 저장에 실패하면 모달을 열어 둔다.
+    // 목표가 바뀌었으니 이 대분류로 받아 둔 추천 결과(캐시)는 낡은 값이다. 다음에 볼 때 새 목표로 다시 조회한다.
+    dropCachedRecommendation(categoryOfGoalKey(key));
     setEditingField(null);
   };
 
@@ -770,7 +789,9 @@ export default function MyPage() {
     setResubmitting(true);
     try {
       const request = buildRecommendationRequestFromProfile(profile, categories);
-      const recommendation = await runProductSearch(request, accessToken);
+      const recommendation = await runProductSearch(request, accessToken, {
+        selectedKeywords: buildSelectedKeywordsFromProfile(profile, categories),
+      });
       navigate("/products", {
         state: {
           recommendationResult: recommendation.result,

@@ -14,6 +14,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { readPersistedRecommendation } from "../utils/recommendationResult";
 import { useAuth } from "../context/AuthContext";
+import { HOUSEHOLD_STEP_SCROLL, RECOMMEND_AUTO_SCROLL } from "../utils/recommendScroll";
+
+// 정보 입력창이 펼쳐지고 접히는 애니메이션 시간(ms). index.css의 step-reveal/step-collapse(300ms)와 맞춘다.
+const FORM_ANIMATION_MS = 300;
 
 // 검색바가 화면 상단에서 이 정도 간격을 유지하도록 스크롤 (sticky 헤더 높이 + 여유 간격)
 const SEARCH_BAR_TOP_OFFSET = 96;
@@ -157,6 +161,11 @@ export default function Recommend() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(Boolean(location.state?.openForm));
+  // 접는 애니메이션이 끝날 때까지 폼을 화면에 남겨 두기 위한 상태(isOpen은 이미 false).
+  const [isClosing, setIsClosing] = useState(false);
+  const closingTimerRef = useRef(null);
+  // 가구 소득 화면의 "다음 단계"는 직접 검색창 위치로 올리므로, 바로 이어지는 일반 단계 이동 스크롤은 한 번 건너뛴다.
+  const skipStepScrollRef = useRef(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState("");
   const [analysisResult, setAnalysisResult] = useState(null);
@@ -167,20 +176,51 @@ export default function Recommend() {
   const hasPreviousRecommendation = Boolean(readPersistedRecommendation()?.result);
   const isLoggedIn = Boolean(accessToken);
 
-  const scrollToSearchBar = useCallback(() => {
+  // 스위치와 상관없이 검색바가 화면 위쪽에 오도록 스크롤한다.
+  const forceScrollToSearchBar = useCallback(() => {
     const el = searchBarRef.current;
     if (!el) return;
     const targetTop = el.getBoundingClientRect().top + window.scrollY - SEARCH_BAR_TOP_OFFSET;
     window.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
   }, []);
 
+  // 일반 단계 이동/열기에 쓰는 자동 스크롤은 스위치(RECOMMEND_AUTO_SCROLL)를 따른다.
+  const scrollToSearchBar = useCallback(() => {
+    if (!RECOMMEND_AUTO_SCROLL) return;
+    forceScrollToSearchBar();
+  }, [forceScrollToSearchBar]);
+
+  // 검색창을 다시 눌러 접을 때는 페이지 맨 위로 스크롤한다(열 때는 아래 effect가 검색창 위치로 맞춘다).
+  const toggleOpen = () => {
+    clearTimeout(closingTimerRef.current);
+    if (isOpen) {
+      if (RECOMMEND_AUTO_SCROLL) window.scrollTo({ top: 0, behavior: "smooth" });
+      setIsClosing(true);
+      closingTimerRef.current = setTimeout(() => setIsClosing(false), FORM_ANIMATION_MS);
+    } else {
+      setIsClosing(false);
+    }
+    setIsOpen((prev) => !prev);
+  };
+
+  useEffect(() => () => clearTimeout(closingTimerRef.current), []);
+
   // 검색창을 열거나(눌렀을 때) 단계가 바뀔 때마다 검색창이 항상 같은 위치로 오도록 스크롤
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
+    if (skipStepScrollRef.current) {
+      skipStepScrollRef.current = false;
+      return undefined;
+    }
     scrollToSearchBar();
+    // 폼이 펼쳐지며 페이지 높이가 늘어나는 동안 스크롤이 중간에 멈출 수 있어, 애니메이션이 끝난 뒤 한 번 더 맞춘다.
+    const timer = setTimeout(scrollToSearchBar, FORM_ANIMATION_MS + 50);
+    return () => clearTimeout(timer);
   }, [isOpen, step, scrollToSearchBar]);
 
   const startAnalysis = ({ saveProfile = false } = {}) => {
+    // 분석 중 모달이 뜨는 동안 뒤의 화면(제목/문구)이 다 보이도록 페이지 맨 위로 올린다.
+    window.scrollTo({ top: 0, behavior: "smooth" });
     setAnalysisError("");
     setIsOpen(false);
     setIsAnalyzing(true);
@@ -238,15 +278,17 @@ export default function Recommend() {
     />,
     <StepPersonalInfo    data={formData} setData={setFormData}             onPrev={go(1)} onNext={go(3)} onSkip={startAnalysis} />,
     <StepRegion          data={formData} setData={setFormData} cats={cats} onPrev={go(2)} onNext={go(4)} onSkip={startAnalysis} />,
-    <StepHouseholdIncome data={formData} setData={setFormData} cats={cats} onPrev={go(3)} onNext={go(5)} onSkip={startAnalysis} />,
+    <StepHouseholdIncome data={formData} setData={setFormData} cats={cats} onPrev={go(3)} onNext={go(5)} onSkip={startAnalysis} onAfterNext={HOUSEHOLD_STEP_SCROLL ? () => { skipStepScrollRef.current = true; forceScrollToSearchBar(); } : undefined} />,
     <StepHousing         data={formData} setData={setFormData}             onPrev={go(4)} onNext={go(6)} onSkip={startAnalysis} />,
     <StepEmployment      data={formData} setData={setFormData}             onPrev={go(5)} onNext={go(7)} onSkip={startAnalysis} />,
-    <StepTransaction     data={formData} setData={setFormData} cats={cats} onPrev={go(6)} onSubmit={openProfileSaveConsent} onSkip={startAnalysis} />
+    <StepTransaction     data={formData} setData={setFormData} cats={cats} onPrev={go(6)} onSubmit={openProfileSaveConsent} onSkip={startAnalysis} onSubStepChange={scrollToSearchBar} />
   ];
   const stepContentScale = 0.8;
   const formVerticalPadding = 85;
+  // 1단계는 저축 기간을 고르기 전 높이(원래 값)로 두고, 기간을 고르면 안내/금액 입력이 나타나며
+  // StepLayout이 측정한 실제 높이로 카드가 부드럽게 늘어난다.
   const formBodyMinHeights = [
-    880,
+    654,
     685,
     737,
     566,
@@ -302,19 +344,19 @@ export default function Recommend() {
 
         {/* 검색바 + 폼 */}
         <div className="w-full max-w-[962px]">
-          <div className={`bg-white shadow-[0_3px_32px_rgba(113,126,123,0.30)] ${
-            isOpen ? "rounded-[22px] border border-[#E2E6E5]" : "rounded-full border-2 border-[#03BFA5]"
+          <div className={`bg-white shadow-[0_3px_32px_rgba(113,126,123,0.30)] transition-[border-radius] duration-300 ${
+            isOpen ? "rounded-[22px] border border-[#E2E6E5]" : "rounded-[36px] border-2 border-[#03BFA5]"
           }`}>
 
           {/* 검색바 */}
           <button
             type="button"
             ref={searchBarRef}
-            onClick={() => setIsOpen((prev) => !prev)}
+            onClick={toggleOpen}
             disabled={isAnalyzing}
             aria-label={isOpen ? "정보 입력 닫기" : "정보 입력 열기"}
-            className={`w-full h-[67px] flex items-center justify-between px-[23px] hover:bg-gray-50 transition-colors focus:outline-none ${
-              isOpen ? "rounded-t-[22px] rounded-b-none" : "rounded-full"
+            className={`w-full h-[67px] flex items-center justify-between px-[23px] hover:bg-gray-50 transition-[background-color,border-radius] duration-300 focus:outline-none ${
+              isOpen ? "rounded-t-[22px] rounded-b-none" : "rounded-[36px]"
             }`}
           >
             {/* 왼쪽 돋보기 아이콘 */}
@@ -335,8 +377,11 @@ export default function Recommend() {
           </button>
 
           {/* 폼 */}
-          {isOpen && (
+          {(isOpen || isClosing) && (
+            <div className={isOpen ? "step-reveal" : "step-collapse"}>
+            <div>
             <div
+              data-recommend-card
               className="px-[61px] pt-[48px] pb-[37px] border-t border-[#E2E6E5]"
               style={{
                 minHeight: `${scaledFormBodyMinHeight}px`,
@@ -355,6 +400,8 @@ export default function Recommend() {
                   {analysisError}
                 </div>
               )}
+            </div>
+            </div>
             </div>
           )}
 
