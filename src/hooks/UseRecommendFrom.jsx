@@ -124,8 +124,15 @@ export default function useRecommendForm() {
       // PUT은 프로필을 통째로 덮어쓰므로, 방금 입력하지 않은 대분류의 저장된 목표가 지워지지 않게 함께 보낸다.
       const submitted = goalFromFormData(formData, cats);
       if (submitted) {
-        const saved = await client.get("/user/me/profile", withAuth(accessToken)).catch(() => null);
-        if (saved?.data) body = keepOtherGoalInProfileBody(body, submitted.goalKey, saved.data, cats?.savingPeriod);
+        let saved = null;
+        try {
+          saved = (await client.get("/user/me/profile", withAuth(accessToken))).data;
+        } catch (e) {
+          // 아직 저장된 프로필이 없으면(404) 지킬 값이 없으니 그대로 저장한다.
+          // 그 밖의 실패는 반대편 목표를 알 수 없으므로 저장을 건너뛴다(덮어써서 지우지 않기 위해).
+          if (e?.response?.status !== 404) throw e;
+        }
+        if (saved) body = keepOtherGoalInProfileBody(body, submitted.goalKey, saved, cats?.savingPeriod);
       }
       await client.put("/user/me/profile", body, withAuth(accessToken));
     };
