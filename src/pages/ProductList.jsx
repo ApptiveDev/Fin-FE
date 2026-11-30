@@ -1,14 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import client, { withAuth } from "../api/client";
 import InfoIcon from "../components/InfoIcon";
+import { SavingGoalModal } from "../components/MyPageEditModals";
 import { TopCard, ListItem } from "../components/ProductComponents";
 import {
   buildProductListFromResult,
   buildParkingProductListFromResult,
   buildDepositSavingsProductListFromResult,
   getActiveRecommendationResult,
+  getPersistedRecommendationRequest,
+  persistRecommendation,
+  readRecommendationCache,
 } from "../utils/recommendationResult";
+import { amountFieldsByPlanType, findCategoryByGroup, savingPeriodMonths } from "../utils/recommendationPayload";
+import { runProductSearch } from "../utils/productSearch";
+import { goalKeyOfCategory, goalsFromProfile, profilePatchFromGoal } from "../utils/savingsGoals";
+import { buildProfileRequestBody } from "../hooks/UseMyPage";
+import { loadProductListView, saveProductListView } from "../utils/productListView";
 import { MOCK_LONG_TERM_RESULT, MOCK_SHORT_TERM_RESULT } from "../data/productList";
 
 const LONG_TERM_SECTIONS = [
@@ -65,9 +75,17 @@ export default function ProductList() {
   // TODO: 세그먼트 전환 시 실제로는 반대 대분류 결과를 서버에서 새로 받아와야 한다 (PRD "세그먼트 전환 상태 관리").
   // mock 모드가 아닌 실서비스에서는 아직 이 재요청이 연결돼 있지 않아, 토글해도 같은 recommendationResult를 보여준다.
   const [activeCategory, setActiveCategory] = useState(recommendationResult?.category || "LONG_TERM");
-  const displayResult = mockMode
+  // 세그먼트 토글로 반대 대분류 결과를 받아오면 그 결과를 여기에 들고 있는다(서버 호출 결과 또는 캐시).
+  const [resultOverride, setResultOverride] = useState(null);
+  const [categorySwitching, setCategorySwitching] = useState(false);
+  const [categorySwitchError, setCategorySwitchError] = useState(null);
+  const [goalModalCategory, setGoalModalCategory] = useState(null); // 목표가 없을 때 입력받을 대분류
+  const [goalCategories, setGoalCategories] = useState(null); // /api/categories (저축 기간 옵션 목록)
+  const baseDisplayResult = mockMode
     ? (activeCategory === "SHORT_TERM" ? MOCK_SHORT_TERM_RESULT : MOCK_LONG_TERM_RESULT)
-    : recommendationResult;
+    : (resultOverride ?? recommendationResult);
+
+  const displayResult = baseDisplayResult;
 
   const isShortTerm = activeCategory === "SHORT_TERM";
   // 실제 백엔드 응답으로 확인: 단기예치는 탭C가 단기 예·적금(로그인 시 실수령액 정렬 가능, 잠금 사유 있음),
@@ -88,10 +106,14 @@ export default function ProductList() {
     }
   }, [mockMode, liveRecommendationResult, navigate]);
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [activeTab, setActiveTab] = useState(SUITABILITY_TAB);
-  const [shortTermTab, setShortTermTab] = useState(PARKING_TAB);
-  const [activeFilter, setActiveFilter] = useState("전체");
+  // 상품 상세에 들어갔다 돌아와도 보던 탭/필터/검색어가 그대로 보이도록 sessionStorage에서 복원한다.
+  const [searchTerm, setSearchTerm] = useState(() => loadProductListView()?.searchTerm ?? "");
+  const [activeTab, setActiveTab] = useState(() => loadProductListView()?.activeTab ?? SUITABILITY_TAB);
+  const [shortTermTab, setShortTermTab] = useState(() => loadProductListView()?.shortTermTab ?? PARKING_TAB);
+  const [activeFilter, setActiveFilter] = useState(() => loadProductListView()?.activeFilter ?? "전체");
+  useEffect(() => {
+    saveProductListView({ searchTerm, activeTab, shortTermTab, activeFilter });
+  }, [searchTerm, activeTab, shortTermTab, activeFilter]);
   const [blockedModalReason, setBlockedModalReason] = useState(null); // "login" | "profile" | null
   const effectiveActiveTab = !rateTabEnabled && activeTab === NET_RETURN_TAB ? SUITABILITY_TAB : activeTab;
   const SECTIONS = LONG_TERM_SECTIONS;
@@ -108,7 +130,13 @@ export default function ProductList() {
   // recommendationProducts: 그중 조건을 충족해 실제로 추천 목록에 포함된 상품 수.
   // eligibleProductCount가 응답에 없으면 추천 개수를 총 개수로 대체해 미충족 0개로 표시한다.
   const recommendationCount = displayResult ? recommendationProducts.length : null;
-  const totalCandidateCount = displayResult?.eligibleProductCount ?? recommendationCount;
+  // 서버의 eligibleProductCount는 "검토한 전체 후보 수"가 아니라 자격을 충족한 상품 수라서 추천된 상품 수와 같고,
+  // 그대로 쓰면 "미충족 0개"가 된다. 서버가 전체 후보 수를 주기 전까지, 상품 이름 검색 API로 센 값을 임시로 쓴다.
+  // 전체 상품 162개 중 파킹통장 45개(단기 예치 전용)를 뺀 117개가 목돈 만들기 후보다(2026-11-16 기준, 상품이 바뀌면 달라진다).
+  const LONG_TERM_CANDIDATE_COUNT = 117;
+  const totalCandidateCount = recommendationCount === null
+    ? null
+    : Math.max(LONG_TERM_CANDIDATE_COUNT, recommendationCount);
   const excludedCount = totalCandidateCount !== null && recommendationCount !== null
     ? Math.max(0, totalCandidateCount - recommendationCount)
     : null;
@@ -138,6 +166,111 @@ export default function ProductList() {
 
   const goToProductDetail = (productId) => {
     navigate(`/products/${productId}`, { state: { recommendationResult: displayResult } });
+  };
+
+  const applyCategoryResult = (category, recommendation) => {
+    // 상세 페이지가 현재 보고 있는 대분류의 결과를 읽도록 저장소의 "현재 결과"도 맞춰 둔다.
+    persistRecommendation(recommendation);
+    setResultOverride(recommendation.result);
+    setActiveCategory(recommendation.result?.category ?? category);
+  };
+
+  const ensureGoalCategories = async () => {
+    if (goalCategories) return goalCategories;
+    const res = await client.get("/api/categories", withAuth(accessToken));
+    const data = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
+    setGoalCategories(data);
+    return data;
+  };
+
+  // 개인정보 탭에 저장해 둔 목표(저축 기간 + 금액)로, 직전 검색 요청의 저축 기간/금액만 바꿔 반대 대분류를 조회한다.
+  const fetchCategoryWithGoal = async (category, goal, categories) => {
+    const baseRequest = getPersistedRecommendationRequest();
+    const savingPeriodCategory = findCategoryByGroup(categories, "savingPeriod");
+    if (!baseRequest || !savingPeriodCategory) {
+      setCategorySwitchError("이전 입력 정보를 찾지 못했어요. 입력 정보를 다시 입력해 주세요.");
+      return;
+    }
+
+    const won = Number(goal.amount) * 10_000;
+    const request = {
+      options: [
+        ...(baseRequest.options || []).filter((option) => option.categoryId !== savingPeriodCategory.categoryId),
+        { categoryId: savingPeriodCategory.categoryId, optionId: goal.savingPeriodOptionId },
+      ],
+      detailedOptions: {
+        ...baseRequest.detailedOptions,
+        ...amountFieldsByPlanType(
+          category === "SHORT_TERM" ? "short" : "goal",
+          won,
+          savingPeriodMonths(savingPeriodCategory.options?.find((option) => option.optionId === goal.savingPeriodOptionId)),
+        ),
+      },
+    };
+
+    setCategorySwitching(true);
+    try {
+      const recommendation = await runProductSearch(request, accessToken, {
+        preserveCache: true,
+        selectedKeywords: (displayResult ?? recommendationResult)?.selectedKeywords ?? null,
+      });
+      applyCategoryResult(category, recommendation);
+    } catch (error) {
+      setCategorySwitchError(error.message || "추천 결과를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setCategorySwitching(false);
+    }
+  };
+
+  const handleCategoryClick = async (category) => {
+    if (category === activeCategory || categorySwitching) return;
+    setCategorySwitchError(null);
+
+    if (mockMode) {
+      setActiveCategory(category);
+      return;
+    }
+
+    const cached = readRecommendationCache()[category];
+    if (cached?.result) {
+      applyCategoryResult(category, cached);
+      return;
+    }
+
+    try {
+      const categories = await ensureGoalCategories();
+      // 서버 프로필에 저장된 목표를 읽는다. (비로그인은 저장된 목표가 없으므로 입력 모달로 넘어간다.)
+      const profile = accessToken
+        ? (await client.get("/user/me/profile", withAuth(accessToken))).data
+        : null;
+      const goal = goalsFromProfile(profile, categories)[goalKeyOfCategory(category)];
+      if (!goal?.savingPeriodOptionId) {
+        setGoalModalCategory(category); // 저장된 목표가 없으면 입력 모달을 띄운다.
+        return;
+      }
+      await fetchCategoryWithGoal(category, goal, categories);
+    } catch (error) {
+      setCategorySwitchError(error.message || "추천 결과를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+    }
+  };
+
+  // 입력한 목표를 서버 프로필에 저장한다. 로그인하지 않았거나 저장에 실패해도 이번 조회는 그대로 진행한다.
+  const saveGoalToProfile = async (category, goal) => {
+    if (!accessToken) return;
+    try {
+      const { data: profile } = await client.get("/user/me/profile", withAuth(accessToken));
+      const patch = profilePatchFromGoal(goalKeyOfCategory(category), goal, profile, goalCategories);
+      await client.put("/user/me/profile", buildProfileRequestBody(profile, patch), withAuth(accessToken));
+    } catch (error) {
+      console.error("저축 목표 저장에 실패했어요(조회는 계속 진행해요):", error?.response?.status, error?.response?.data ?? error);
+    }
+  };
+
+  const handleSaveGoalFromModal = (goal) => {
+    const category = goalModalCategory;
+    setGoalModalCategory(null);
+    saveGoalToProfile(category, goal);
+    fetchCategoryWithGoal(category, goal, goalCategories);
   };
 
   const scrollToSectionList = () => {
@@ -201,8 +334,9 @@ export default function ProductList() {
               <button
                 key={category}
                 type="button"
-                onClick={() => setActiveCategory(category)}
-                className={`rounded-[22px] px-8 py-3 text-[17px] font-semibold transition-colors ${
+                onClick={() => handleCategoryClick(category)}
+                disabled={categorySwitching}
+                className={`rounded-[22px] px-8 py-3 text-[17px] font-semibold transition-colors disabled:cursor-wait ${
                   activeCategory === category
                     ? "bg-[#03BFA5] text-white"
                     : "text-[#8A8F99] hover:text-[#454545]"
@@ -213,6 +347,12 @@ export default function ProductList() {
             ))}
           </div>
 
+          {(categorySwitching || categorySwitchError) && (
+            <p className={`-mt-4 mb-6 text-[15px] ${categorySwitchError ? "text-[#E63200]" : "text-[#03BFA5]"}`}>
+              {categorySwitchError || "저장해 둔 목표로 추천 결과를 불러오는 중이에요..."}
+            </p>
+          )}
+
           {needsAmountForCategory && (
             <div className="mb-4 flex items-center justify-between gap-3 rounded-[10px] border border-[#03BFA5] bg-[#F0FFFE] px-5 py-3">
               <span className="text-[15px] text-[#0C7C6E]">
@@ -222,7 +362,14 @@ export default function ProductList() {
               </span>
               <button
                 type="button"
-                onClick={() => navigate("/recommend", { state: { openForm: true } })}
+                onClick={() => {
+                  // 로그인한 사용자는 저장된 입력 정보를 마이페이지에서 고치게 하고, 비로그인만 추천 입력창을 연다.
+                  if (isLoggedIn) {
+                    navigate("/mypage", { state: { activeTab: "info" } });
+                  } else {
+                    navigate("/recommend", { state: { openForm: true } });
+                  }
+                }}
                 className="shrink-0 rounded-full bg-[#03BFA5] px-4 py-1.5 text-[14px] font-medium text-white hover:bg-[#02A892]"
               >
                 입력하러 가기
@@ -303,7 +450,7 @@ export default function ProductList() {
                     실수령액순
                     {effectiveActiveTab === NET_RETURN_TAB && (
                       <>
-                        <span className="ml-1"><InfoIcon /></span>
+                        <InfoIcon />
                         <span className="absolute inset-x-0 bottom-[-1.5px] h-[3px] bg-[#03BFA5]" />
                       </>
                     )}
@@ -401,6 +548,7 @@ export default function ProductList() {
                     showContribution={product.category === "정부 청년 상품"}
                     ratePillLabel={product.ratePillLabel}
                     ratePillValue={product.ratePillValue}
+                    netReturnDisplay={isShortTerm && shortTermTab === DEPOSIT_TAB ? product.netReturnDisplay : undefined}
                     onClick={() => goToProductDetail(product.id)}
                   />
                 ))}
@@ -441,6 +589,7 @@ export default function ProductList() {
                         contributionCaption={product.contributionCaption}
                         ratePillLabel={product.ratePillLabel}
                         ratePillValue={product.ratePillValue}
+                        netReturnDisplay={shortTermTab === DEPOSIT_TAB ? product.netReturnDisplay : undefined}
                         onClick={() => goToProductDetail(product.id)}
                       />
                     ))}
@@ -484,7 +633,7 @@ export default function ProductList() {
                             baseRate={product.baseRate}
                             maxRate={product.maxRate}
                             myRate={product.myRate}
-                            tags={isNetReturnTab ? product.tags.filter((tag) => !tag.startsWith("적합도")) : product.tags}
+                            tags={isNetReturnTab ? product.tags.filter((tag) => !(typeof tag === "string" ? tag : tag.label).startsWith("적합도")) : product.tags}
                             isLoggedIn={rateTabEnabled}
                             variant={sec.name === "정부 청년 상품" ? "contribution" : "rate"}
                             contributionRate={product.contributionRate}
@@ -505,6 +654,16 @@ export default function ProductList() {
           </div>
         </div>
       </div>
+
+      {goalModalCategory && goalCategories && (
+        <SavingGoalModal
+          type={goalModalCategory === "SHORT_TERM" ? "short" : "goal"}
+          goal={null}
+          categories={goalCategories}
+          onClose={() => setGoalModalCategory(null)}
+          onSave={handleSaveGoalFromModal}
+        />
+      )}
 
       {/* 모달 팝업 */}
       {blockedModalReason && (
