@@ -27,13 +27,13 @@ export default function AlertSetupModal({ program, type, email, emailError, onEm
         {!isEmailMode && <div className="b2-alert-dates">
           <strong>이렇게 알려드려요</strong>
           <ul>{dates.map((item) => <li key={`${item.label}-${item.date}`}><b>{item.offset === 0 ? "당일" : `D-${item.offset}`}</b><span>{formatNotificationDate(item.date, true)}</span></li>)}</ul>
-          <p>마감 7일·3일·1일 전, 시작 전날·당일 오전 9시에 알려드려요. 이미 지난 시점은 건너뛰어요.</p>
+          <p>마감 7일·3일·1일 전 오전 9시에 알려드려요. 이미 지난 시점은 건너뛰어요.</p>
         </div>}
         <label htmlFor="b2-alert-email">알림 받을 이메일</label>
         <div className="b2-alert-email-input"><span>✉</span><input id="b2-alert-email" type="email" autoComplete="email" placeholder="알림 받을 이메일을 입력해 주세요" value={email} onChange={(event) => onEmailChange(event.target.value)} aria-invalid={Boolean(emailError)} /></div>
-        {emailError ? <p className="b2-alert-email-error">{emailError}</p> : <p className="b2-alert-email-note">{isEmailMode ? "이메일 인증을 완료하면 새 주소로 알림을 보내드려요. 인증 전까지는 기존 이메일로 받아요." : "처음 한 번만 이메일을 확인해요. 인증 후부터 알림이 발송돼요."}</p>}
+        {emailError ? <p className="b2-alert-email-error">{emailError}</p> : <p className="b2-alert-email-note">인증 메일을 받은 뒤 메일의 링크에서 인증을 완료해 주세요.</p>}
         <p className="b2-alert-privacy-note">알림 발송은 회원가입 때 동의한 개인정보 수집·이용 범위에서 진행돼요. 알림 메일에서 언제든 전체 수신을 끌 수 있어요.</p>
-        <div className="b2-alert-modal-actions"><button type="button" className="b2-alert-modal-cancel" onClick={onClose}>취소</button><button type="submit" className="b2-alert-modal-submit" disabled={!isEmailMode && dates.length === 0}>✉ 인증 메일 받기</button></div>
+        <div className="b2-alert-modal-actions"><button type="button" className="b2-alert-modal-cancel" onClick={onClose}>취소</button><button type="submit" className="b2-alert-modal-submit" disabled={!isEmailMode && dates.length === 0}>✉ {isEmailMode ? "인증 메일 받기" : "알림 설정 및 인증 메일 받기"}</button></div>
       </form>
     </div>
   );

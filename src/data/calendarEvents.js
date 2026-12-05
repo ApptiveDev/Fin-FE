@@ -1,5 +1,5 @@
 // 온통청년 2026.10.05 기준 캘린더 화면 예시 데이터
-export const CALENDAR_REFERENCE_DATE = new Date(2026, 9, 5);
+export const CALENDAR_REFERENCE_DATE = new Date();
 
 export const CALENDAR_PROGRAMS = [
   {

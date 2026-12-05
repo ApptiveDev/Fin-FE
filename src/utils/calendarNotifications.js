@@ -29,7 +29,7 @@ export function getNotificationDates(program, type, today = CALENDAR_REFERENCE_D
     label: type === "start" ? (offset === 0 ? "시작 당일" : "시작 전날") : `${type === "maturity" ? "만기" : "마감"} D-${offset}`,
     date: daysBefore(eventDate, offset),
     offset,
-  })).filter((item) => item.date && item.date >= todayKey);
+  })).filter((item) => item.date && item.date > todayKey);
 }
 
 export function loadCalendarNotifications() {

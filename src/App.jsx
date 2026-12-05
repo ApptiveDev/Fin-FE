@@ -12,6 +12,7 @@ import ProductDetail from './pages/ProductDetail';
 import ProductRateCalculator from './pages/ProductRateCalculator';
 import Calendar from './pages/Calendar';
 import MyPage from './pages/MyPage';
+import VerifySuccess from './pages/VerifySuccess';
 import ScrollToTop from "./components/ScrollToTop";
 import { useAuth } from './context/AuthContext';
 
@@ -45,7 +46,8 @@ function AuthGate({ children }) {
   const needsTermsRedirect = !isDeterminingRole
     && Boolean(accessToken)
     && userRole === 'BEFORE_AGREED'
-    && location.pathname !== '/terms';
+    && location.pathname !== '/terms'
+    && location.pathname !== '/verify-success';
   const hasInsertedHomeHistoryRef = useRef(false);
 
   // 카카오/구글 로그인은 외부 도메인을 거쳐 실제 페이지 이동으로 돌아오기 때문에,
@@ -81,6 +83,7 @@ function App() {
           <Route path="/products/:productId/calculator" element={<ProductRateCalculator />} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/mypage" element={<MyPageRoute />} />
+          <Route path="/verify-success" element={<VerifySuccess />} />
 
           <Route path="/" element={<Introduce />} />
 
