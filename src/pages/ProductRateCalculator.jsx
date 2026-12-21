@@ -5,6 +5,9 @@ import {
   getActiveRecommendationResult,
 } from "../utils/recommendationResult";
 import { openProductApplication } from "../utils/productApplyLink";
+import { useAuth } from "../context/AuthContext";
+import { requestCalculation } from "../api/calculator";
+import { calculateInterestLocally } from "../utils/interestCalculation";
 
 function ArrowLeftIcon({ className = "" }) {
   return (
@@ -323,25 +326,44 @@ export default function ProductRateCalculator() {
     };
   }, [conditions, product]);
 
+  const { accessToken } = useAuth();
+  const [serverResult, setServerResult] = useState(null);
+
+  const monthlyAmount = product?.calculator?.monthlyAmount ?? 0;
+  const appliedRate = parseRate(calculator?.headlineRate);
+  const productPropertyId = product?.productPropertyId;
+  const productType = product?.detail?.productType;
+  const canUseServer = Boolean(accessToken) && productPropertyId != null && (productType === "DEPOSIT" || productType === "SAVING");
+  const requestBody = useMemo(() => ({
+    productPropertyId,
+    productType,
+    interestRateType: interestType === "복리" ? "COMPOUND_INTEREST" : "SINGLE_INTEREST",
+    ...(productType === "SAVING" ? { reserveType: accumulationType === "자유" ? "FREE" : "FIXED" } : {}),
+    appliedRate: Number(appliedRate.toFixed(6)),
+    amount: monthlyAmount,
+    saveTrm: months,
+    taxType: taxType.includes("비과세") ? "NON_TAX" : "GENERAL",
+  }), [accumulationType, appliedRate, interestType, monthlyAmount, months, productPropertyId, productType, taxType]);
+  const requestKey = JSON.stringify(requestBody);
+
+  // 입력이 바뀔 때마다 서버 계산을 요청한다. 실패하면(비로그인, 한도 초과 등) 아래의 로컬 계산을 그대로 쓴다.
+  useEffect(() => {
+    if (!canUseServer) return undefined;
+    let cancelled = false;
+    requestCalculation(requestBody, accessToken)
+      .then((data) => { if (!cancelled) setServerResult({ key: requestKey, data }); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [accessToken, canUseServer, requestBody, requestKey]);
+
   const result = useMemo(() => {
     if (!product) return { principal: 0, interest: 0, tax: 0, finalAmount: 0 };
-
-    const monthlyAmount = product.calculator.monthlyAmount;
-    const principal = isDeposit ? monthlyAmount : monthlyAmount * months;
-    const rate = parseRate(calculator?.headlineRate);
-    const simpleInterest = isDeposit
-      ? monthlyAmount * rate * months / 12
-      : monthlyAmount * rate * months * (months + 1) / 24;
-    const interest = interestType === "복리" ? simpleInterest * 1.015 : simpleInterest;
-    const tax = taxType.includes("비과세") ? 0 : interest * 0.154;
-
-    return {
-      principal,
-      interest,
-      tax,
-      finalAmount: principal + interest - tax,
-    };
-  }, [calculator, interestType, isDeposit, months, product, taxType]);
+    if (canUseServer && serverResult?.key === requestKey) {
+      const { data } = serverResult;
+      return { principal: data.principal, interest: data.preTaxInterest, tax: data.interestTax, finalAmount: data.afterTaxAmount };
+    }
+    return calculateInterestLocally({ isDeposit, interestType, taxType, amount: monthlyAmount, months, rate: appliedRate });
+  }, [appliedRate, canUseServer, interestType, isDeposit, monthlyAmount, months, product, requestKey, serverResult, taxType]);
 
   if (!recommendationResult) return null;
 
