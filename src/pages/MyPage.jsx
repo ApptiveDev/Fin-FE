@@ -156,7 +156,7 @@ function AlertsTab({ alertState, onPausedChange, onSetup, onOff, onEmailEdit, on
             <small>{item.period || item.institution}</small>
             <div className="b2-subscription-meta"><span>자동 알림</span>{(item.sendDates || []).map((date) => <span key={`${item.id}-${date.date}`}>{date.offset === 0 ? "당일" : `D-${date.offset}`}</span>)}</div>
             {item.status === "pending" && <p className="b2-subscription-pending">인증이 완료되면 알림을 보내드려요.</p>}
-            <div className="b2-subscription-actions"><button type="button" className="b2-subscription-details" onClick={() => onDetails(program)}>{item.tier === 2 ? "온통청년 보기 ↗" : "상세 보기"}</button><CalendarAlertButton compact notification={item} notificationState={notificationState} dates={item.sendDates || []} onSetup={() => onSetup(program)} onTurnOff={() => onOff(item.id)} onResend={() => {}} /></div>
+            <div className="b2-subscription-actions"><button type="button" className="b2-subscription-details" onClick={() => onDetails(program)}>{item.tier === 2 ? "온통청년 보기 ↗" : "상세 보기"}</button><CalendarAlertButton compact notification={item} notificationState={notificationState} onSetup={() => onSetup(program)} onTurnOff={() => onOff(item.id)} onResend={() => {}} /></div>
           </article>;
         })}</div> : <p className="b2-subscription-empty">설정해둔 알림이 없어요. 캘린더에서 관심 있는 일정의 알림을 켜보세요.</p>}
       </section>
@@ -209,7 +209,6 @@ function mapFavoriteItem(item) {
 }
 
 function LikedCard({ product, onRemove, onViewDetails, onNotify }) {
-  const joined = !product.isContribution && JSON.parse(localStorage.getItem("fin-joined-products") || "[]").find((item) => String(item.id) === `joined-${product.id}`);
   const visibleTags = product.tags.slice(0, 3);
 
   return (

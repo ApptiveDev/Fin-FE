@@ -23,9 +23,6 @@ import emailMaturity from '../assets/introduce/email-maturity.png';
 import mypageLiked from '../assets/introduce/mypage-liked.png';
 import mypageAlerts from '../assets/introduce/mypage-alerts.png';
 import mypageInfo from '../assets/introduce/mypage-info.png';
-import leftphone from '../assets/phone_left.png'
-import rightphone from '../assets/phone_right.png'
-import centerphone from '../assets/phone_center.png'
 
 export default function IntroducePage() {
   usePageScale(1400, 960);

@@ -714,7 +714,6 @@ export default function Calendar() {
                   isLoggedIn={isLoggedIn}
                   alertButtonProps={getAlertButtonProps(selectedProgram, getSelectedProgramOccurrence(selectedProgram).type)}
                   isFavorite={favoriteIds.has(selectedProgram.id)}
-                  conditionsActive={conditionsActive}
                   asOfLabel={formatAsOf(calendarData.asOf)}
                   profile={profile}
                   onFavorite={() => handleFavorite(selectedProgram)}
@@ -769,7 +768,7 @@ function AvailableCard({ programs, onSelect }) {
   return <section className="fc-panel fc-available"><div className="fc-panel-heading"><h3>지금 신청 가능</h3><span>전체 {programs.length}건 <Icon src={chevronIcon} /></span></div><div className="fc-available-list">{programs.slice(0, 3).map((program) => <button key={program.id} className="fc-available-row" onClick={() => onSelect(program)}><span className="fc-status-badge">진행 중</span><span className="fc-available-copy"><strong>{program.name}</strong><small>~{program.endDate.slice(5).replace("-", ".")} 마감 · {program.institution}</small></span><b className={daysBetween(CALENDAR_REFERENCE_DATE, parseDateKey(program.endDate)) <= 7 ? "fc-red" : ""}>{ddayLabel(program.endDate)}</b><span className="fc-row-arrow"><Icon src={chevronIcon} /></span></button>)}</div></section>;
 }
 
-function SelectedProgramCard({ program, selectedDate, occurrence, isLoggedIn, alertButtonProps, isFavorite, conditionsActive, asOfLabel, profile, onFavorite, onDetails, onLogin }) {
+function SelectedProgramCard({ program, selectedDate, occurrence, isLoggedIn, alertButtonProps, isFavorite, asOfLabel, profile, onFavorite, onDetails, onLogin }) {
   const label = occurrence.type === "deadline" ? `마감 ${ddayLabel(occurrence.date)}` : occurrence.type === "maturity" ? `만기 ${ddayLabel(occurrence.date)}` : `시작 ${ddayLabel(occurrence.date)}`;
   const startDate = program.startDate ? parseDateKey(program.startDate) : parseDateKey(occurrence.date);
   const endDate = program.endDate ? parseDateKey(program.endDate) : parseDateKey(occurrence.date);

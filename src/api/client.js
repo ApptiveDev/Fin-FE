@@ -51,7 +51,7 @@ client.interceptors.response.use(
         Authorization: `Bearer ${newAccessToken}`,
       };
       return client(originalRequest);
-    } catch (refreshError) {
+    } catch {
       setAccessTokenExternal?.(null);
       return Promise.reject(error);
     }
