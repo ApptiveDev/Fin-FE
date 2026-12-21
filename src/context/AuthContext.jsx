@@ -3,6 +3,8 @@ import { createContext, useContext, useState, useEffect } from "react";
 import { registerAuthHandlers } from "../api/client";
 import { refreshAccessToken } from "../api/auth";
 import { fetchMyAccount } from "../api/account";
+import { fetchTerms } from "../api/terms";
+import { needsTermsConsent } from "../utils/termConsent";
 
 const AuthContext = createContext(null);
 
@@ -39,8 +41,13 @@ export function AuthProvider({ children }) {
       }
 
       try {
-        const account = await fetchMyAccount(accessToken);
-        if (!cancelled) setFetchedRole(account.userRole);
+        const [account, terms] = await Promise.all([
+          fetchMyAccount(accessToken),
+          // 약관 조회에 실패해도 로그인 상태 판단까지 막지는 않는다.
+          fetchTerms(accessToken).catch(() => null),
+        ]);
+        // 개정된 필수 약관에 아직 동의하지 않았다면, 서버가 토큰 권한을 낮추는 것과 같이 "약관 미동의"로 다룬다.
+        if (!cancelled) setFetchedRole(needsTermsConsent(terms) ? 'BEFORE_AGREED' : account.userRole);
       } catch {
         if (!cancelled) setFetchedRole(null);
       } finally {
