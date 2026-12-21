@@ -26,4 +26,9 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  {
+    // 테스트용 도우미는 화면이 아니라서 "컴포넌트만 내보내기" 규칙(빠른 새로고침용)이 필요 없다.
+    files: ['src/test/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])
