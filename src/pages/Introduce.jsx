@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useScrollFadeIn from '../hooks/UseScrollFadeIn';
 import usePageScale from '../hooks/UsePageScale';
@@ -69,6 +69,21 @@ function IntroduceSection() {
       </div>
     </div>
   );
+}
+
+// 섹션 내용이 화면 높이보다 크면 한 화면에 들어오도록 비율을 줄인다. (designHeight: 디자인 기준 내용 높이)
+function useFitScale(designHeight) {
+  const calc = () => Math.min(1, Math.max(0.5, (window.innerHeight - 150) / designHeight));
+  const [scale, setScale] = useState(calc);
+
+  useEffect(() => {
+    const onResize = () => setScale(calc());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [designHeight]);
+
+  return scale;
 }
 
 const FADE = 'opacity-0 translate-y-6 transition-all duration-700 ease-out';
@@ -142,16 +157,18 @@ const STEPS = [
 
 function StepIntroSection() {
   const ref = useScrollFadeIn();
+  const fit = useFitScale(800);
 
   return (
-    <section ref={ref} className="w-full bg-white pb-[60px] pt-[189px]">
+    <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-white py-[40px]">
+      <div style={{ zoom: fit }}>
       <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[50px] font-bold leading-[1.35] text-[#454545]`}>
         단 <span className="text-[#03BFA5]">세 단계</span>로 나에게 맞는 저축상품을 바로 확인해요
       </h2>
       <p data-fade="item" className={`${FADE} mt-[50px] text-center text-[22px] text-[#454545]`}>
         간단한 정보 입력 후 자격요건 필터링을 거쳐 <b className="font-semibold">맞춤 리스트</b>를 제공받아요
       </p>
-      <div className="relative mx-auto mt-[130px] flex w-[1424px] items-start gap-[52px]">
+      <div className="relative mx-auto mt-[90px] flex w-[1424px] items-start gap-[52px]">
         {STEPS.map((step) => (
           <div
             key={step.badge}
@@ -180,6 +197,7 @@ function StepIntroSection() {
           </div>
         ))}
       </div>
+          </div>
     </section>
   );
 }
@@ -253,9 +271,11 @@ function CompareCard({ card }) {
 
 function CompareSection() {
   const ref = useScrollFadeIn();
+  const fit = useFitScale(990);
 
   return (
-    <section ref={ref} className="w-full bg-white pb-[10px] pt-[64px]">
+    <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-[#F7FEFD] py-[40px]">
+      <div style={{ zoom: fit }}>
       <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-[#454545]`}>
         잠깐 둘 돈과 오래 모을 돈,<br /><span className="text-[#03BFA5]">비교하는 기준</span>부터 달라요
       </h2>
@@ -279,6 +299,7 @@ function CompareSection() {
           </React.Fragment>
         ))}
       </div>
+          </div>
     </section>
   );
 }
@@ -287,9 +308,11 @@ const ALERT_TIMING_PILLS = ['마감 7, 3, 1일 전', '시작 전날, 당일', '�
 
 function CalendarSection() {
   const ref = useScrollFadeIn();
+  const fit = useFitScale(810);
 
   return (
-    <section ref={ref} className="w-full bg-white pb-[117px] pt-[165px]">
+    <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-white py-[40px]">
+      <div style={{ zoom: fit }}>
       <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-[#454545]`}>
         청년이라 받을 수 있는 금융 혜택,<br /><span className="text-[#03BFA5]">마감 지나고 알면</span> 아깝잖아요
       </h2>
@@ -342,6 +365,7 @@ function CalendarSection() {
           </div>
         </div>
       </div>
+          </div>
     </section>
   );
 }
@@ -372,10 +396,12 @@ const MYPAGE_CARDS = [
 
 function MyPageSection() {
   const ref = useScrollFadeIn();
+  const fit = useFitScale(850);
   const navigate = useNavigate();
 
   return (
-    <section ref={ref} className="w-full bg-linear-to-b from-white to-[#EFFFFD] pb-[150px] pt-[115px]">
+    <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-linear-to-b from-white to-[#EFFFFD] py-[40px]">
+      <div style={{ zoom: fit }}>
       <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-[#454545]`}>
         찜한 상품부터 개인 정보까지,<br />내 저축은 <span className="text-[#03BFA5]">마이페이지</span> 한 곳에서 관리해요
       </h2>
@@ -423,6 +449,7 @@ function MyPageSection() {
           </button>
         </div>
       </div>
+          </div>
     </section>
   );
 }
