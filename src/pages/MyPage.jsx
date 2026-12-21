@@ -26,10 +26,7 @@ import {
   getUpcomingNotifications,
 } from "../utils/calendarNotifications";
 import "../components/CalendarAlertButton.css";
-
-function isMockMode() {
-  return import.meta.env.DEV && new URLSearchParams(window.location.search).get("mock") === "true";
-}
+import { isMockMode } from "../utils/devMode";
 
 function ChevronDownIcon({ className = "" }) {
   return (

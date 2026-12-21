@@ -11,13 +11,7 @@ import { goalFromFormData, keepOtherGoalInProfileBody } from "../utils/savingsGo
 import { loadFormDraft, saveFormDraft } from "../utils/recommendFormDraft";
 import { fetchCategories } from "../api/categories";
 import { fetchProfile, overwriteProfile } from "../api/profile";
-
-const BANK_CATEGORIES = [
-  { id: '시중', title: '시중은행', banks: ['KB국민', '신한', '하나', '우리', 'SC제일', 'iM뱅크'] },
-  { id: '인터넷', title: '인터넷은행', banks: ['카카오뱅크', '토스뱅크', '케이뱅크'] },
-  { id: '특수', title: '특수은행', banks: ['NH농협', 'Sh수협', 'IBK기업', 'KDB산업'] },
-  { id: '지방', title: '지방은행', banks: ['BNK부산', '광주은행', '제주은행', '전북은행', 'BNK경남은행'] },
-];
+import { BANK_CATEGORIES } from "../data/banks";
 
 const INCOME_LEVELS = [
   { label: "중위소득 60%", amount: "월 154만원 이하" },
