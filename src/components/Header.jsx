@@ -4,7 +4,6 @@ import { useAuth } from '../context/AuthContext'
 import logo from '../assets/logo.png'
 import { clearPersistedRecommendation } from '../utils/recommendationResult'
 import useGoToRecommend from '../hooks/UseGoToRecommend'
-import Spinner from './Spinner'
 
 export default function Header() {
   return (
@@ -35,7 +34,7 @@ const navItems = [
 function NavMenu() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { goToRecommend, loading } = useGoToRecommend()
+  const goToRecommend = useGoToRecommend()
 
   const handleNavClick = (item) => {
     if (item.path === '/recommend') {
@@ -59,11 +58,6 @@ function NavMenu() {
             }`}
           >
             {item.label}
-            {loading && item.path === '/recommend' && (
-              <span className="relative">
-                <Spinner className="absolute left-2 top-1/2 size-4 -translate-y-1/2 text-[#03BFA5]" />
-              </span>
-            )}
           </li>
         )
       })}

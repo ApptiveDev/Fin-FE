@@ -7,6 +7,7 @@ import Introduce from './pages/Introduce';
 import Agreement from './pages/Agreement';
 import AuthGuard from './routes/AuthGuard';
 import Recommend from './pages/Recommend';
+import RecommendLoading from './pages/RecommendLoading';
 import ProductList from './pages/ProductList';
 import ProductDetail from './pages/ProductDetail';
 import ProductRateCalculator from './pages/ProductRateCalculator';
@@ -78,6 +79,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/introduce" element={<Introduce />} />
           <Route path="/recommend" element={<RecommendRoute />} />
+          <Route path="/recommend/loading" element={<RecommendLoading />} />
           <Route path="/products" element={<ProductList/>}/>
           <Route path="/products/:productId" element={<ProductDetail />} />
           <Route path="/products/:productId/calculator" element={<ProductRateCalculator />} />
