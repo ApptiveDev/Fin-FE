@@ -1,6 +1,5 @@
 import { CALENDAR_REFERENCE_DATE } from "../data/calendarEvents";
 
-const STORAGE_KEY = "fin-b2-calendar-notifications";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function dateFromKey(value) {
@@ -30,42 +29,6 @@ export function getNotificationDates(program, type, today = CALENDAR_REFERENCE_D
     date: daysBefore(eventDate, offset),
     offset,
   })).filter((item) => item.date && item.date >= todayKey);
-}
-
-export function loadCalendarNotifications() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    return {
-      email: typeof saved?.email === "string" ? saved.email : "",
-      pendingEmail: typeof saved?.pendingEmail === "string" ? saved.pendingEmail : "",
-      emailVerified: Boolean(saved?.emailVerified),
-      paused: Boolean(saved?.paused),
-      subscriptions: Array.isArray(saved?.subscriptions) ? saved.subscriptions : [],
-    };
-  } catch {
-    return { email: "", pendingEmail: "", emailVerified: false, paused: false, subscriptions: [] };
-  }
-}
-
-export function saveCalendarNotifications(value) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
-}
-
-export function makeCalendarSubscription(program, type, emailVerified) {
-  const id = `${program.id}:${type}`;
-  return {
-    id,
-    programId: program.id,
-    name: program.name,
-    institution: program.institution,
-    tier: program.tier,
-    type,
-    period: program.period,
-    eventDate: type === "start" ? program.startDate : program.endDate,
-    sendDates: getNotificationDates(program, type),
-    status: emailVerified ? "active" : "pending",
-    createdAt: new Date().toISOString(),
-  };
 }
 
 export function formatNotificationDate(value, includeTime = false) {

@@ -20,13 +20,12 @@ import closeIcon from "../assets/calendar/b8e4b.svg";
 import infoIcon from "../assets/calendar/61b3e.svg";
 import CalendarAlertButton from "../components/CalendarAlertButton";
 import AlertSetupModal from "../components/AlertSetupModal";
+import useNotifications, { getNotificationBlockReason } from "../hooks/UseNotifications";
+import { notificationErrorMessage } from "../api/notifications";
 import {
   formatNotificationDate,
   getNotificationDates,
   getUpcomingNotifications,
-  loadCalendarNotifications,
-  makeCalendarSubscription,
-  saveCalendarNotifications,
 } from "../utils/calendarNotifications";
 import "../components/CalendarAlertButton.css";
 import "./Calendar.css";
@@ -176,7 +175,6 @@ export default function Calendar() {
   const [showOngoingDrawer, setShowOngoingDrawer] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
-  const [notificationState, setNotificationState] = useState(loadCalendarNotifications);
   const [alertSetup, setAlertSetup] = useState(null);
   const [alertEmail, setAlertEmail] = useState("");
   const [alertEmailError, setAlertEmailError] = useState("");
@@ -187,6 +185,8 @@ export default function Calendar() {
 
   const [calendarData, setCalendarData] = useState({ status: "loading", asOf: null, programs: [], occurrences: [], openNow: [], yearRound: [], always: [] });
   const calendarReady = calendarData.status === "ready";
+  const notifications = useNotifications({ programs: calendarData.programs });
+  const notificationState = notifications.state;
   const allOccurrences = useMemo(() => getOccurrences(calendarData.occurrences, isLoggedIn), [calendarData.occurrences, isLoggedIn]);
   const minMonth = addMonths(CALENDAR_REFERENCE_DATE, -3);
   const maxMonth = addMonths(CALENDAR_REFERENCE_DATE, 12);
@@ -213,16 +213,11 @@ export default function Calendar() {
     let cancelled = false;
     const rangeFrom = toDateKey(addMonths(CALENDAR_REFERENCE_DATE, -3));
     const rangeTo = toDateKey(new Date(CALENDAR_REFERENCE_DATE.getFullYear(), CALENDAR_REFERENCE_DATE.getMonth() + 13, 0));
-    setCalendarData((previous) => ({ ...previous, status: "loading" }));
     fetchCalendar({ from: rangeFrom, to: rangeTo }, accessToken)
       .then((data) => { if (!cancelled) setCalendarData({ ...data, status: "ready" }); })
       .catch(() => { if (!cancelled) setCalendarData((previous) => ({ ...previous, status: "error" })); });
     return () => { cancelled = true; };
   }, [accessToken]);
-
-  useEffect(() => {
-    saveCalendarNotifications(notificationState);
-  }, [notificationState]);
 
   useEffect(() => {
     const next = new URLSearchParams(searchParams);
@@ -247,9 +242,14 @@ export default function Calendar() {
           const program = calendarData.programs.find((item) => item.id === action.programId)
             || (action.programId === MATURITY_EVENT.id ? MATURITY_EVENT : null);
           if (program) {
-            const requestedType = action.alertType === "planned" ? "start" : action.alertType;
-            setAlertSetup({ program, type: requestedType || (program.category === "maturity" ? "maturity" : "deadline") });
-            setAlertEmail(notificationState.email);
+            const requestedType = action.alertType === "planned" || action.alertType === "start" ? "deadline" : action.alertType;
+            const alertType = requestedType || (program.category === "maturity" ? "maturity" : "deadline");
+            const blockReason = getNotificationBlockReason(program, alertType);
+            // 서버가 지원하지 않는 알림은 모달 없이 일정 카드로만 이동한다. (버튼에 사유가 표시된다)
+            if (!blockReason && !notificationState.emailVerified) {
+              setAlertSetup({ program, type: alertType });
+              setAlertEmail(notificationState.email);
+            }
           }
           setSelectedProgramId(action.programId);
           const date = parseDateKey(program?.endDate || program?.plannedDate || program?.startDate);
@@ -281,7 +281,7 @@ export default function Calendar() {
         sessionStorage.removeItem("fin-calendar-pending-action");
       }
     }
-  }, [isLoggedIn, calendarReady, calendarData.programs, navigate, notificationState.email]);
+  }, [isLoggedIn, calendarReady, calendarData.programs, navigate, notificationState.email, notificationState.emailVerified]);
 
   useEffect(() => {
     if (!showLoginModal && !showOngoingDrawer) return undefined;
@@ -345,7 +345,7 @@ export default function Calendar() {
   const nextPrograms = calendarData.programs
     .filter((program) => program.endDate && program.endDate >= toDateKey(CALENDAR_REFERENCE_DATE) && (!conditionsActive || matchesProfile(program, profile)))
     .sort((left, right) => left.endDate.localeCompare(right.endDate));
-  const configuredAlertCount = notificationState.subscriptions.filter((item) => item.status !== "off").length;
+  const configuredAlertCount = notificationState.subscriptions.length;
   const reminderAlerts = getUpcomingNotifications(notificationState, 7);
 
   const updateMonth = useCallback((offset) => {
@@ -380,8 +380,21 @@ export default function Calendar() {
     setShowLoginModal(true);
   };
 
-  const notificationId = (program, type) => `${program.id}:${type}`;
-  const findNotification = (program, type) => notificationState.subscriptions.find((item) => item.id === notificationId(program, type) && item.status !== "off");
+  const findNotification = (program, type) => (program.productId == null
+    ? undefined
+    : notificationState.subscriptions.find((item) => item.targetId === program.productId && item.type === type));
+
+  const subscribeWithToast = async (program, type, verificationEmail) => {
+    try {
+      const subscription = await notifications.subscribe(program, type);
+      const dates = subscription.sendDates.map((item) => formatNotificationDate(item.date, true)).join(" · ");
+      setAlertToast(verificationEmail
+        ? { title: "인증 메일을 보냈어요", message: `${verificationEmail}에서 인증을 완료하면 ${dates}에 알려드릴게요.`, subscriptionId: subscription.id }
+        : { title: "알림을 켰어요", message: `${dates}에 ${notificationState.email}로 알려드릴게요.`, subscriptionId: subscription.id });
+    } catch (error) {
+      setAlertToast({ title: "알림을 설정하지 못했어요", message: notificationErrorMessage(error) });
+    }
+  };
 
   const handleNotify = (program, type = "deadline") => {
     if (!isLoggedIn) {
@@ -389,20 +402,22 @@ export default function Calendar() {
       return;
     }
     if (findNotification(program, type)) return;
+    const blockReason = getNotificationBlockReason(program, type);
+    if (blockReason) {
+      setAlertToast({ title: "알림을 설정할 수 없어요", message: blockReason });
+      return;
+    }
     const sendDates = getNotificationDates(program, type);
     if (!sendDates.length) {
       setAlertToast({ title: "설정할 수 있는 알림이 없어요", message: "남은 발송 시점이 있는지 일정을 확인해 주세요." });
       return;
     }
-    const activeCount = notificationState.subscriptions.filter((item) => item.status === "active").length;
-    if (activeCount >= 30) {
-      setAlertToast({ title: "알림 설정 한도에 도달했어요", message: "받는 중인 알림은 최대 30건까지 설정할 수 있어요." });
+    if (notificationState.subscriptions.length >= 30) {
+      setAlertToast({ title: "알림 설정 한도에 도달했어요", message: "알림은 최대 30건까지 설정할 수 있어요." });
       return;
     }
     if (notificationState.emailVerified) {
-      const subscription = makeCalendarSubscription(program, type, true);
-      setNotificationState((previous) => ({ ...previous, subscriptions: [...previous.subscriptions.filter((item) => item.id !== subscription.id), subscription] }));
-      setAlertToast({ title: "알림을 켰어요", message: `${sendDates.map((item) => formatNotificationDate(item.date, true)).join(" · ")}에 ${notificationState.email}로 알려드릴게요.`, subscriptionId: subscription.id });
+      subscribeWithToast(program, type);
       return;
     }
     setAlertSetup({ program, type });
@@ -410,41 +425,48 @@ export default function Calendar() {
     setAlertEmailError("");
   };
 
-  const handleAlertSetupSubmit = (event) => {
+  const handleAlertSetupSubmit = async (event) => {
     event.preventDefault();
     const email = alertEmail.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setAlertEmailError("이메일 주소를 확인해 주세요.");
       return;
     }
-    const isMockMode = import.meta.env.DEV && new URLSearchParams(window.location.search).get("mock") === "true";
-    const emailVerified = notificationState.emailVerified || isMockMode;
-    const subscription = makeCalendarSubscription(alertSetup.program, alertSetup.type, emailVerified);
-    setNotificationState((previous) => ({
-      ...previous,
-      email,
-      emailVerified,
-      subscriptions: [...previous.subscriptions.filter((item) => item.id !== subscription.id), subscription],
-    }));
+    try {
+      await notifications.requestVerification(email);
+    } catch (error) {
+      setAlertEmailError(notificationErrorMessage(error));
+      return;
+    }
+    const { program, type } = alertSetup;
     setAlertSetup(null);
-    setAlertToast(emailVerified
-      ? { title: "알림을 켰어요", message: `${subscription.sendDates.map((item) => formatNotificationDate(item.date, true)).join(" · ")}에 ${email}로 알려드릴게요.`, subscriptionId: subscription.id }
-      : { title: "인증 대기로 설정했어요", message: "인증 메일 발송은 알림 서버 API 연결 후 동작합니다." });
+    await subscribeWithToast(program, type, email);
   };
 
-  const handleNotificationOff = (subscriptionId) => {
-    setNotificationState((previous) => ({
-      ...previous,
-      subscriptions: previous.subscriptions.map((item) => item.id === subscriptionId ? { ...item, status: "off" } : item),
-    }));
+  const handleNotificationOff = async (subscriptionId) => {
+    try {
+      await notifications.remove(subscriptionId);
+    } catch (error) {
+      setAlertToast({ title: "알림을 끄지 못했어요", message: notificationErrorMessage(error) });
+    }
   };
 
-  const handleNotificationResend = () => {
-    setAlertToast({ title: "인증 메일 재발송", message: "인증 메일 발송은 알림 서버 API 연결 후 동작합니다." });
+  const handleNotificationResend = async () => {
+    const email = notificationState.pendingEmail || notificationState.email;
+    if (!email) {
+      setAlertToast({ title: "이메일을 먼저 등록해 주세요", message: "마이페이지 알림 탭에서 이메일을 등록할 수 있어요." });
+      return;
+    }
+    try {
+      await notifications.requestVerification(email);
+      setAlertToast({ title: "인증 메일을 다시 보냈어요", message: `${email}에서 인증을 완료해 주세요.` });
+    } catch (error) {
+      setAlertToast({ title: "인증 메일을 보내지 못했어요", message: notificationErrorMessage(error) });
+    }
   };
 
   const handleAlertToastUndo = () => {
-    if (alertToast?.subscriptionId) handleNotificationOff(alertToast.subscriptionId);
+    if (alertToast?.subscriptionId != null) handleNotificationOff(alertToast.subscriptionId);
     setAlertToast(null);
   };
 
@@ -527,21 +549,19 @@ export default function Calendar() {
   };
 
   const getAlertButtonProps = (program, type) => {
-    let targetType = type === "planned" ? "start" : type;
-    let dates = getNotificationDates(program, targetType);
-    const fallbackToDeadline = type === "start" && dates.length === 0 && getNotificationDates(program, "deadline").length > 0;
-    if (fallbackToDeadline) {
-      targetType = "deadline";
-      dates = getNotificationDates(program, targetType);
-    }
+    const requestedType = type === "planned" ? "start" : type;
+    // 시작 알림은 서버가 아직 발송 일정을 만들지 않아, 마감일이 있으면 마감 알림으로 대신한다.
+    const targetType = requestedType === "start" && program.endDate ? "deadline" : requestedType;
     const subscription = findNotification(program, targetType);
+    const blockReason = getNotificationBlockReason(program, targetType);
+    const dates = blockReason ? [] : getNotificationDates(program, targetType);
     const limitReached = !subscription && configuredAlertCount >= 30;
     return {
       notification: subscription,
       notificationState,
       dates,
-      disabled: limitReached || dates.length === 0,
-      disabledReason: limitReached ? "받는 중인 알림은 최대 30건까지 설정할 수 있어요." : "남은 발송 시점이 없어요.",
+      disabled: Boolean(blockReason) || limitReached || dates.length === 0,
+      disabledReason: blockReason || (limitReached ? "알림은 최대 30건까지 설정할 수 있어요." : "남은 발송 시점이 없어요."),
       onSetup: () => handleNotify(program, targetType),
       onTurnOff: () => subscription && handleNotificationOff(subscription.id),
       onResend: handleNotificationResend,
@@ -646,7 +666,7 @@ export default function Calendar() {
                 </div>
                 {calendarReady && !hasMonthEvents && <EmptyState onShowAll={() => { setSelectedStatuses(["all"]); setCategory("all"); setDisplayMonth(new Date(CALENDAR_REFERENCE_DATE.getFullYear(), CALENDAR_REFERENCE_DATE.getMonth(), 1)); }} onNotify={() => {
                   const nextProgram = findNextStartProgram(calendarData.programs);
-                  if (nextProgram) handleNotify(nextProgram, "start");
+                  if (nextProgram) handleNotify(nextProgram, "deadline");
                   else beginLoginAction({ type: "notify-next" });
                 }} />}
                 <div className={`fc-calendar-grid${!hasMonthEvents ? " is-empty" : ""}`}>
@@ -685,7 +705,7 @@ export default function Calendar() {
           {view === "month" && (
             <aside className="fc-sidebar">
               <AvailableCard programs={activePrograms} onSelect={(program) => { setSelectedDate(parseDateKey(program.endDate)); setSelectedProgramId(program.id); }} />
-              {calendarReady && !hasMonthEvents && <NextScheduleCard programs={nextPrograms.slice(0, 2)} onGoToMonth={(date) => { const parsed = parseDateKey(date); if (parsed) { setDisplayMonth(new Date(parsed.getFullYear(), parsed.getMonth(), 1)); setSelectedDate(parsed); } }} />}
+              {calendarReady && !hasMonthEvents && nextPrograms.length > 0 && <NextScheduleCard programs={nextPrograms.slice(0, 2)} onGoToMonth={(date) => { const parsed = parseDateKey(date); if (parsed) { setDisplayMonth(new Date(parsed.getFullYear(), parsed.getMonth(), 1)); setSelectedDate(parsed); } }} />}
               {selectedProgram && (
                 <SelectedProgramCard
                   program={selectedProgram}

@@ -27,7 +27,7 @@ export default function AlertSetupModal({ program, type, email, emailError, onEm
         {!isEmailMode && <div className="b2-alert-dates">
           <strong>이렇게 알려드려요</strong>
           <ul>{dates.map((item) => <li key={`${item.label}-${item.date}`}><b>{item.offset === 0 ? "당일" : `D-${item.offset}`}</b><span>{formatNotificationDate(item.date, true)}</span></li>)}</ul>
-          <p>마감 7일·3일·1일 전, 시작 전날·당일 오전 9시에 알려드려요. 이미 지난 시점은 건너뛰어요.</p>
+          <p>마감 7일·3일·1일 전 오전 9시에 알려드려요. 이미 지난 시점은 건너뛰어요.</p>
         </div>}
         <label htmlFor="b2-alert-email">알림 받을 이메일</label>
         <div className="b2-alert-email-input"><span>✉</span><input id="b2-alert-email" type="email" autoComplete="email" placeholder="알림 받을 이메일을 입력해 주세요" value={email} onChange={(event) => onEmailChange(event.target.value)} aria-invalid={Boolean(emailError)} /></div>
