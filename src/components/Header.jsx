@@ -54,7 +54,7 @@ function NavMenu() {
             key={i}
             onClick={() => handleNavClick(item)}
             className={`cursor-pointer whitespace-nowrap font-pretendard text-[16px] font-medium transition-colors lg:text-[18px] ${
-              isActive ? 'text-[#03BFA5]' : 'text-gray-400 hover:text-[#515151]'
+              isActive ? 'text-brand' : 'text-gray-400 hover:text-[#515151]'
             }`}
           >
             {item.label}
@@ -86,13 +86,13 @@ function UserButtons() {
       <div className="flex shrink-0 items-center gap-3 font-pretendard text-[14.5px]">
         <button
           onClick={() => navigate('/mypage')}
-          className={`text-[#515151] border border-gray-300 rounded-lg h-9 px-4 hover:border-[#03BFA5] hover:text-[#03BFA5] transition-colors whitespace-nowrap`}
+          className={`text-[#515151] border border-gray-300 rounded-lg h-9 px-4 hover:border-brand hover:text-brand transition-colors whitespace-nowrap`}
         >
           프로필
         </button>
         <button
           onClick={handleLogout}
-          className="text-white bg-[#03BFA5] rounded-lg h-9 px-4 hover:bg-[#02a892] transition-colors whitespace-nowrap"
+          className="text-white bg-brand rounded-lg h-9 px-4 hover:bg-[#02a892] transition-colors whitespace-nowrap"
         >
           로그아웃
         </button>
@@ -114,7 +114,7 @@ function LoginButton() {
     <button
       type="button"
       onClick={() => navigate('/login')}
-      className={`text-[#515151] border border-gray-300 rounded-lg h-9 w-19.5 hover:border-[#03BFA5] hover:text-[#03BFA5] transition-colors whitespace-nowrap`}
+      className={`text-[#515151] border border-gray-300 rounded-lg h-9 w-19.5 hover:border-brand hover:text-brand transition-colors whitespace-nowrap`}
     >
       로그인
     </button>
@@ -127,7 +127,7 @@ function JoinButton() {
     <button
       type="button"
       onClick={() => navigate('/terms')}
-      className={`text-white bg-[#03BFA5] rounded-lg h-9 w-19.5 hover:bg-[#02a892] transition-colors whitespace-nowrap`}
+      className={`text-white bg-brand rounded-lg h-9 w-19.5 hover:bg-[#02a892] transition-colors whitespace-nowrap`}
     >
       회원가입
     </button>

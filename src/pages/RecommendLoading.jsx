@@ -47,7 +47,7 @@ export default function RecommendLoading() {
 
   return (
     <FullScreenCenter className="gap-4 bg-white font-pretendard text-[#515151]">
-      <Spinner className="size-12 text-[#03BFA5]" />
+      <Spinner className="size-12 text-brand" />
       <p className="text-[18px] font-medium">추천 결과를 불러오는 중…</p>
       <p className="text-[14px] text-gray-400">저장해 둔 정보로 상품을 찾고 있어요. 잠시만 기다려 주세요.</p>
     </FullScreenCenter>

@@ -25,7 +25,7 @@ const SEARCH_BAR_TOP_OFFSET = 96;
 function SaveConsentSummary({ expanded, onViewTerms, onContinueWithoutSaving, onSaveAndContinue }) {
   return (
     <div className="flex h-full w-full flex-col px-[41px] pb-[35px] pt-[46px] text-center">
-      <div className="mx-auto flex size-[50px] items-center justify-center rounded-full bg-[#EFFFFD]">
+      <div className="mx-auto flex size-[50px] items-center justify-center rounded-full bg-brand-tint">
         <svg className="h-[27px] w-[25px]" fill="none" viewBox="0 0 36 40" aria-hidden="true">
           <path stroke="#03BFA5" strokeLinejoin="miter" strokeWidth="3.5" d="M6 3h24v33l-12-6-12 6V3Z" />
           <path stroke="#03BFA5" strokeLinecap="square" strokeLinejoin="miter" strokeWidth="3.5" d="m11 19 5 5 9-10" />
@@ -45,15 +45,15 @@ function SaveConsentSummary({ expanded, onViewTerms, onContinueWithoutSaving, on
       <button
         type="button"
         onClick={onViewTerms}
-        className="mt-4 flex h-[44px] w-full shrink-0 cursor-pointer items-center justify-center rounded-[7px] border border-[#03BFA5] bg-[#F2FFFD] text-[16px] font-semibold tracking-[-0.02em] text-[#03BFA5]"
+        className="mt-4 flex h-[44px] w-full shrink-0 cursor-pointer items-center justify-center rounded-[7px] border border-brand bg-[#F2FFFD] text-[16px] font-semibold tracking-[-0.02em] text-brand"
       >
         저장 동의 전문 보기&nbsp;{expanded ? "⌃" : "⌄"}
       </button>
       <div className={`${expanded ? "mt-auto" : "mt-2"} grid shrink-0 grid-cols-2 gap-[6px]`}>
-        <button type="button" onClick={onContinueWithoutSaving} className="flex h-[46px] cursor-pointer items-center justify-center rounded-[7px] border border-[#03BFA5] bg-white text-[15px] font-semibold tracking-[-0.02em] text-[#03BFA5]">
+        <button type="button" onClick={onContinueWithoutSaving} className="flex h-[46px] cursor-pointer items-center justify-center rounded-[7px] border border-brand bg-white text-[15px] font-semibold tracking-[-0.02em] text-brand">
           저장 없이 결과 보기
         </button>
-        <button type="button" onClick={onSaveAndContinue} className="flex h-[46px] cursor-pointer items-center justify-center rounded-[7px] bg-[#03BFA5] text-[15px] font-semibold tracking-[-0.02em] text-white transition-colors hover:bg-[#02A892]">
+        <button type="button" onClick={onSaveAndContinue} className="flex h-[46px] cursor-pointer items-center justify-center rounded-[7px] bg-brand text-[15px] font-semibold tracking-[-0.02em] text-white transition-colors hover:bg-[#02A892]">
           저장하고 결과 보기
         </button>
       </div>
@@ -88,27 +88,27 @@ function SaveConsentTerms() {
           본 동의는 선택 사항이며, 동의하지 않아도 사용자의 프로필에선 결과는 정상적으로 제공됩니다.
         </p>
 
-        <h3 className="mt-4 text-[14px] font-bold tracking-[-0.02em] text-[#03BFA5]">1. 저장 목적</h3>
+        <h3 className="mt-4 text-[14px] font-bold tracking-[-0.02em] text-brand">1. 저장 목적</h3>
         <p className="mt-1">다음 진단 시 자동 입력, 마이페이지에서의 조회·수정 편의 제공</p>
 
-        <h3 className="mt-4 text-[14px] font-bold tracking-[-0.02em] text-[#03BFA5]">2. 저장 항목 (12개)</h3>
+        <h3 className="mt-4 text-[14px] font-bold tracking-[-0.02em] text-brand">2. 저장 항목 (12개)</h3>
         <p className="mt-1 font-semibold text-[#4E5B56]">자격·조건 정보 - 8개</p>
         <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
           {storedQualifications.map(([number, label]) => (
-            <li key={number}><span className="mr-1.5 font-semibold text-[#03BFA5]">{number}</span>{label}</li>
+            <li key={number}><span className="mr-1.5 font-semibold text-brand">{number}</span>{label}</li>
           ))}
         </ul>
         <p className="mt-3 font-semibold text-[#4E5B56]">권리·선호 정보 - 4개</p>
         <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
           {storedPreferences.map(([number, label]) => (
-            <li key={number}><span className="mr-1.5 font-semibold text-[#03BFA5]">{number}</span>{label}</li>
+            <li key={number}><span className="mr-1.5 font-semibold text-brand">{number}</span>{label}</li>
           ))}
         </ul>
 
-        <h3 className="mt-4 text-[14px] font-bold tracking-[-0.02em] text-[#03BFA5]">3. 보유 및 이용 기간</h3>
+        <h3 className="mt-4 text-[14px] font-bold tracking-[-0.02em] text-brand">3. 보유 및 이용 기간</h3>
         <p className="mt-1">회원 탈퇴 또는 이용자의 삭제 요청 시까지 보관하며, 요청 시 지체 없이 파기합니다.</p>
 
-        <h3 className="mt-4 text-[14px] font-bold tracking-[-0.02em] text-[#03BFA5]">4. 동의 거부 시 안내</h3>
+        <h3 className="mt-4 text-[14px] font-bold tracking-[-0.02em] text-brand">4. 동의 거부 시 안내</h3>
         <p className="mt-1">동의를 거부해도 이번 추천 결과는 확인할 수 있지만, 입력 정보는 저장되지 않아 다음 추천 시 다시 입력해야 합니다.</p>
       </div>
     </div>
@@ -326,11 +326,11 @@ export default function Recommend() {
         {/* 타이틀 */}
         <div className={`text-center ${isAnalyzing ? "mb-[253px]" : "mb-[100px]"}`}>
           <h1 className="text-[45px] font-bold leading-[1.15] text-[#4B4B4B] font-gmarket">
-            내게 딱 맞는 <span className="text-[#03BFA5]">금융상품,</span>
+            내게 딱 맞는 <span className="text-brand">금융상품,</span>
             {!isAnalyzing && (
               <>
                 <br />
-                <span className="text-[#03BFA5]">Y-Fin</span>이 찾아줘요
+                <span className="text-brand">Y-Fin</span>이 찾아줘요
               </>
             )}
           </h1>
@@ -345,7 +345,7 @@ export default function Recommend() {
         {/* 검색바 + 폼 */}
         <div className="w-full max-w-[962px]">
           <div className={`bg-white shadow-[0_3px_32px_rgba(113,126,123,0.30)] transition-[border-radius] duration-300 ${
-            isOpen ? "rounded-[22px] border border-[#E2E6E5]" : "rounded-[36px] border-2 border-[#03BFA5]"
+            isOpen ? "rounded-[22px] border border-[#E2E6E5]" : "rounded-[36px] border-2 border-brand"
           }`}>
 
           {/* 검색바 */}
@@ -369,7 +369,7 @@ export default function Recommend() {
             </div>
             
             {/* 오른쪽 화살표 버튼 */}
-            <div className="w-[44px] h-[44px] rounded-full bg-[#03BFA5] flex items-center justify-center shrink-0">
+            <div className="w-[44px] h-[44px] rounded-full bg-brand flex items-center justify-center shrink-0">
               <svg className="w-[18px] h-[18px] text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
@@ -411,7 +411,7 @@ export default function Recommend() {
               <button
                 type="button"
                 onClick={() => navigate("/products")}
-                className="flex h-[40px] items-center gap-[6px] rounded-[7px] border border-[#E2E6E5] bg-white px-[14px] text-[15px] font-medium text-[#03BFA5] transition-colors hover:border-[#03BFA5] hover:bg-[#F7FFFE]"
+                className="flex h-[40px] items-center gap-[6px] rounded-[7px] border border-[#E2E6E5] bg-white px-[14px] text-[15px] font-medium text-brand transition-colors hover:border-brand hover:bg-[#F7FFFE]"
               >
                 <svg className="size-[16px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 11a8 8 0 1 0 2 5.3M20 4v7h-7" />

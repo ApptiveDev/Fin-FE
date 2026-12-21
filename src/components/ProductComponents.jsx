@@ -109,11 +109,11 @@ export function TopCard({
       className={`px-13 py-8 bg-white rounded-xl border-[2px] shadow-sm flex flex-col justify-between min-h-[380px] w-full min-w-0 transition-all ${
         isInteractive ? "hover:shadow-md cursor-pointer" : ""
       } ${
-        isBest ? "border-[#03BFA5]" : "border-[#E0DFDF] hover:border-[#03BFA5]"
+        isBest ? "border-brand" : "border-[#E0DFDF] hover:border-brand"
       }`}
     >
       <div>
-        <h3 className="text-[26px] font-semibold text-[#03BFA5] mb-2">TOP {rank}</h3>
+        <h3 className="text-[26px] font-semibold text-brand mb-2">TOP {rank}</h3>
         <div className="flex gap-1.5 mb-5 flex-wrap">
           {visibleCardTags(tags).map((tag, i) => (
             <span key={i} className={`px-2 py-0.5 rounded-sm text-[16px] shrink-0 ${getTagStyle(tag)}`}>{tagLabel(tag)}</span>
@@ -133,11 +133,11 @@ export function TopCard({
             <div className="w-px bg-[#E0E0E0]" />
             <div>
               <p className="text-[14px] text-[#7A7A7A]">예상 만기 기여금 총액</p>
-              <p className="text-[32px] font-bold text-[#03BFA5] leading-none mt-[6px]">{displayedMaturityContribution}</p>
+              <p className="text-[32px] font-bold text-brand leading-none mt-[6px]">{displayedMaturityContribution}</p>
             </div>
           </div>
           <div className="flex justify-center">
-            <div className={`${TOP_PILL_WIDTH} rounded-full border border-[#03BFA5] bg-[#EFFFFD] py-1 px-4 text-center text-[15px] text-[#03BFA5]`}>
+            <div className={`${TOP_PILL_WIDTH} rounded-full border border-brand bg-brand-tint py-1 px-4 text-center text-[15px] text-brand`}>
               {contributionCaption}
             </div>
           </div>
@@ -147,23 +147,23 @@ export function TopCard({
           <div className="flex justify-between items-stretch px-2 mb-3 pt-1">
             <div>
               <p className="text-[14px] text-[#7A7A7A]">{rateStats.left.label}</p>
-              <p className={`${rateTextSize} font-bold text-[#454545] leading-none mt-[6px] whitespace-nowrap`}>{rateStats.left.value}</p>
+              <p className={`${rateTextSize} font-bold text-ink leading-none mt-[6px] whitespace-nowrap`}>{rateStats.left.value}</p>
             </div>
             <div className="w-px bg-[#E0E0E0]" />
             <div>
               <p className="text-[14px] text-[#7A7A7A]">{rateStats.right.label}</p>
-              <p className={`${rateTextSize} font-bold text-[#03BFA5] leading-none mt-[6px] whitespace-nowrap`}>{rateStats.right.value}</p>
+              <p className={`${rateTextSize} font-bold text-brand leading-none mt-[6px] whitespace-nowrap`}>{rateStats.right.value}</p>
             </div>
           </div>
           <div className="flex justify-center">
             {contributionCaption ? (
-              <div className={`${TOP_PILL_WIDTH} rounded-full border border-[#03BFA5] bg-[#EFFFFD] py-1 px-4 text-center text-[15px] text-[#03BFA5]`}>
+              <div className={`${TOP_PILL_WIDTH} rounded-full border border-brand bg-brand-tint py-1 px-4 text-center text-[15px] text-brand`}>
                 {contributionCaption}
               </div>
             ) : rateStats.isNet ? null : (
               /* 💡 비로그인 시 회색 처리 오류 수정 반영 */
               <div className={`${TOP_PILL_WIDTH} py-1 rounded-full border text-center text-[15px] ${
-                ratePillActive ? "border-[#03BFA5] text-[#03BFA5] bg-[#EFFFFD]" : "border-gray-300 text-gray-400 bg-white"
+                ratePillActive ? "border-brand text-brand bg-brand-tint" : "border-gray-300 text-gray-400 bg-white"
               }`}>
                 {ratePillLabel} <span className="ml-2 font-bold whitespace-nowrap">{ratePillDisplay}</span>
               </div>
@@ -223,7 +223,7 @@ export function ListItem({
         </div>
         {rank !== undefined && (
           <span className={`col-start-1 row-start-2 self-center flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[22px] font-bold ${
-            rank <= 3 ? "bg-[#F0FFFE] text-[#03BFA5]" : "bg-[#F2F3F5] text-[#797979]"
+            rank <= 3 ? "bg-[#F0FFFE] text-brand" : "bg-[#F2F3F5] text-[#797979]"
           }`}>
             {rank}
           </span>
@@ -237,15 +237,15 @@ export function ListItem({
           <div className="flex items-stretch gap-7">
             <div className="w-[115px] text-right">
               <p className="text-[14px] text-[#7A7A7A] mb-0.5 whitespace-nowrap">기여금 환산 수익률</p>
-              <p className="text-[32px] font-bold text-[#454545] leading-none mt-[4px] whitespace-nowrap">{displayedContributionRate}</p>
+              <p className="text-[32px] font-bold text-ink leading-none mt-[4px] whitespace-nowrap">{displayedContributionRate}</p>
             </div>
             <div className="w-px bg-[#E0E0E0]" />
             <div className="w-[115px] text-right">
               <p className="text-[14px] text-[#7A7A7A] mb-0.5 whitespace-nowrap">예상 만기 기여금 총액</p>
-              <p className="text-[32px] font-bold text-[#03BFA5] leading-none mt-[4px] whitespace-nowrap">{displayedMaturityContribution}</p>
+              <p className="text-[32px] font-bold text-brand leading-none mt-[4px] whitespace-nowrap">{displayedMaturityContribution}</p>
             </div>
           </div>
-          <div className="mt-4 w-full rounded-full border border-[#03BFA5] bg-[#EFFFFD] py-1 px-2 text-center text-[15px] text-[#03BFA5]">
+          <div className="mt-4 w-full rounded-full border border-brand bg-brand-tint py-1 px-2 text-center text-[15px] text-brand">
             {contributionCaption}
           </div>
         </div>
@@ -254,23 +254,23 @@ export function ListItem({
           <div className="flex items-stretch gap-7">
             <div className={`${rateStats.isNet ? "min-w-[115px]" : "w-[115px]"} text-right`}>
               <p className="text-[14px] text-[#7A7A7A] mb-0.5 whitespace-nowrap">{rateStats.left.label}</p>
-              <p className="text-[32px] font-bold text-[#454545] leading-none mt-[4px] whitespace-nowrap">{rateStats.left.value}</p>
+              <p className="text-[32px] font-bold text-ink leading-none mt-[4px] whitespace-nowrap">{rateStats.left.value}</p>
             </div>
             <div className="w-px bg-[#E0E0E0]" />
             <div className={`${rateStats.isNet ? "min-w-[115px]" : "w-[115px]"} text-right`}>
               <p className="text-[14px] text-[#7A7A7A] mb-0.5 whitespace-nowrap">{rateStats.right.label}</p>
-              <p className="text-[32px] font-bold text-[#03BFA5] leading-none mt-[4px] whitespace-nowrap">{rateStats.right.value}</p>
+              <p className="text-[32px] font-bold text-brand leading-none mt-[4px] whitespace-nowrap">{rateStats.right.value}</p>
             </div>
           </div>
           {/* 금리 영역(115*2 + 1 + 28*2 = 287px)과 같은 폭의 박스 안에서 알약만 가운데 정렬 */}
           <div className="mt-4 flex w-[287px] justify-center">
             {contributionCaption ? (
-              <div className="shrink-0 min-w-[250px] rounded-full border border-[#03BFA5] bg-[#EFFFFD] py-1 px-5 text-center text-[15px] text-[#03BFA5]">
+              <div className="shrink-0 min-w-[250px] rounded-full border border-brand bg-brand-tint py-1 px-5 text-center text-[15px] text-brand">
                 {contributionCaption}
               </div>
             ) : rateStats.isNet ? null : (
               <div className={`shrink-0 min-w-[64px] py-[7px] px-10 rounded-full border flex items-center justify-between gap-4 font-normal text-[15px] leading-none ${
-                ratePillActive ? "border-[#03BFA5] text-[#03BFA5] bg-[#EFFFFD]" : "border-gray-300 text-gray-400 bg-white"
+                ratePillActive ? "border-brand text-brand bg-brand-tint" : "border-gray-300 text-gray-400 bg-white"
               }`}>
                 <span>{ratePillLabel}</span>
                 <span className="min-w-[64px] text-right font-semibold leading-none whitespace-nowrap">{ratePillDisplay}</span>

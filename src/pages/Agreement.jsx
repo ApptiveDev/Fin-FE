@@ -81,7 +81,7 @@ function Agreement() {
               <div
                 onClick={handleAll}
                 className={`w-6 h-6 rounded-sm border-2 flex items-center justify-center cursor-pointer transition-colors ${
-                  isAllChecked ? 'bg-[#03BFA5] border-[#03BFA5]' : 'bg-white border-white'
+                  isAllChecked ? 'bg-brand border-brand' : 'bg-white border-white'
                 }`}
               >
                 {isAllChecked && (
@@ -115,7 +115,7 @@ function Agreement() {
             onClick={handleNext}
             className={`w-full mt-10 py-5 rounded-lg font-medium text-xl transition-all shadow-lg ${
               isRequiredFilled
-                ? 'bg-[#03BFA5] text-white hover:bg-[#30E6CD] active:scale-95 cursor-pointer'
+                ? 'bg-brand text-white hover:bg-[#30E6CD] active:scale-95 cursor-pointer'
                 : 'bg-[#A0A1A0] text-white cursor-not-allowed'
             }`}
           >

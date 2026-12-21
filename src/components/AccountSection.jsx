@@ -46,7 +46,7 @@ function NameModal({ initialName, onClose, onSaved }) {
         onKeyDown={(event) => { if (event.key === "Enter") handleSave(); }}
         autoFocus
         aria-label="이름"
-        className="h-12 w-full rounded-lg border border-[#E0DFDF] px-4 text-[17px] text-[#181818] outline-none focus:border-[#03BFA5]"
+        className="h-12 w-full rounded-lg border border-[#E0DFDF] px-4 text-[17px] text-[#181818] outline-none focus:border-brand"
       />
       {error && <p className="mt-2 text-[14px] text-[#D3455B]">{error}</p>}
     </ModalShell>
@@ -81,14 +81,14 @@ function WithdrawModal({ onClose, onWithdrawn }) {
       saveLabel={deleting ? "탈퇴 중..." : "탈퇴하기"}
       danger
     >
-      <p className="text-[15px] leading-relaxed text-[#454545]">탈퇴하면 아래 정보가 모두 삭제되고 되돌릴 수 없어요.</p>
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-[15px] text-[#454545]">
+      <p className="text-[15px] leading-relaxed text-ink">탈퇴하면 아래 정보가 모두 삭제되고 되돌릴 수 없어요.</p>
+      <ul className="mt-3 list-disc space-y-1 pl-5 text-[15px] text-ink">
         <li>저장해 둔 개인정보(금융 프로필)</li>
         <li>약관 동의 기록</li>
         <li>찜해둔 상품</li>
       </ul>
       <label className="mt-5 flex cursor-pointer items-start gap-2 text-[15px] text-[#181818]">
-        <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-1 size-4 accent-[#03BFA5]" />
+        <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-1 size-4 accent-brand" />
         <span>위 내용을 확인했고, 탈퇴할게요.</span>
       </label>
       {error && <p className="mt-3 text-[14px] text-[#D3455B]">{error}</p>}
@@ -140,7 +140,7 @@ export default function AccountSection() {
           onClick={() => setModal("name")}
           disabled={name === null}
           aria-label="이름 수정"
-          className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-md border border-[#E6E9E8] bg-white text-[#03BFA5] transition-colors hover:border-[#03BFA5] disabled:opacity-40"
+          className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-md border border-[#E6E9E8] bg-white text-brand transition-colors hover:border-brand disabled:opacity-40"
         >
           <PencilIcon className="size-4" />
         </button>
@@ -150,7 +150,7 @@ export default function AccountSection() {
         <button
           type="button"
           onClick={() => setModal("withdraw")}
-          className="text-[15px] text-[#8A8F99] underline underline-offset-2 transition-colors hover:text-[#D3455B]"
+          className="text-[15px] text-muted underline underline-offset-2 transition-colors hover:text-[#D3455B]"
         >
           회원 탈퇴
         </button>

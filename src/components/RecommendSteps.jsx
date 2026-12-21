@@ -25,8 +25,8 @@ function FieldHeader({
 
   return (
     <div className={`flex flex-col gap-[10px] ${className}`}>
-      <div className="flex items-center gap-[5px] text-[#454545]">
-        <p className={`${titleSize} leading-normal text-[#454545]`}>{title}</p>
+      <div className="flex items-center gap-[5px] text-ink">
+        <p className={`${titleSize} leading-normal text-ink`}>{title}</p>
         {required && (
           <span
             className="h-4 w-[14px] text-[26px] font-semibold leading-[16px]"
@@ -37,13 +37,13 @@ function FieldHeader({
           </span>
         )}
         {choice && (
-          <span className="text-[18px] font-normal leading-normal text-[#454545]">
+          <span className="text-[18px] font-normal leading-normal text-ink">
             {choice}
           </span>
         )}
       </div>
       {required && requiredText && (
-        <p className="text-[18px] font-normal leading-normal text-[#454545]">
+        <p className="text-[18px] font-normal leading-normal text-ink">
           필수 입력 항목입니다.
         </p>
       )}
@@ -74,12 +74,12 @@ function SavingPlanNotice({ type }) {
     : "로 분류돼요. 정부 청년 상품 · 시중 은행 상품을 비교해 드려요.";
 
   return (
-    <div className="flex min-h-[64px] w-full items-center gap-4 rounded-[10px] border border-[#03BFA5] bg-[#F2FFFD] px-5 py-2">
+    <div className="flex min-h-[64px] w-full items-center gap-4 rounded-[10px] border border-brand bg-[#F2FFFD] px-5 py-2">
       <span className="shrink-0 rounded-[7px] bg-[#59C5B4] px-4 py-2 text-[18px] font-semibold text-white">
         {label}
       </span>
-      <p className="text-[18px] leading-[1.45] text-[#454545]">
-        {descriptionBefore}<span className="font-semibold text-[#03BFA5]">{label}</span>{descriptionAfter}
+      <p className="text-[18px] leading-[1.45] text-ink">
+        {descriptionBefore}<span className="font-semibold text-brand">{label}</span>{descriptionAfter}
       </p>
     </div>
   );
@@ -195,7 +195,7 @@ export function AmountField({ data, setData, type, onValidityChange }) {
         className={`inline-flex h-[56px] cursor-text items-center gap-2 rounded-[14px] border-2 bg-white px-5 transition-colors ${
           isInvalid
             ? "border-[#F0566F]"
-            : "border-[#D9D9D9] focus-within:border-[#03BFA5]"
+            : "border-[#D9D9D9] focus-within:border-brand"
         }`}
       >
         <input
@@ -212,7 +212,7 @@ export function AmountField({ data, setData, type, onValidityChange }) {
           }}
           style={{ width: `${Math.max(text.length, 1) + 0.4}ch` }}
           className={`bg-transparent text-right text-[34px] font-bold leading-none outline-none ${
-            isInvalid ? "text-[#F0566F]" : "text-[#03BFA5]"
+            isInvalid ? "text-[#F0566F]" : "text-brand"
           }`}
           aria-label={amountTitle}
           aria-invalid={isInvalid}
@@ -221,7 +221,7 @@ export function AmountField({ data, setData, type, onValidityChange }) {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
         />
-        <span className="text-[18px] font-semibold text-[#8A8F99]">만원</span>
+        <span className="text-[18px] font-semibold text-muted">만원</span>
       </label>
       <p
         id={`amount-range-${type}`}
@@ -243,7 +243,7 @@ export function AmountField({ data, setData, type, onValidityChange }) {
           style={{ "--range-progress": getRangeProgress(amount, config.min, config.max) }}
           aria-label={amountTitle}
         />
-        <div className="flex justify-between px-1 font-pretendard text-[17px] font-semibold text-[#454545]">
+        <div className="flex justify-between px-1 font-pretendard text-[17px] font-semibold text-ink">
           <span>{config.minLabel}</span>
           <span>{config.maxLabel}</span>
         </div>
@@ -364,7 +364,7 @@ export function StepPersonalInfo({ data, setData, onPrev, onNext, onSkip }) {
   return (
       <StepLayout step={2} title="상세 정보" sub="Y-Fin.만의 정확한 적합도 분석과 예상 수익률 계산을 위해 필요한 정보입니다." onSkip={onSkip}>
         <div className="mt-8 pl-4">
-          <p className="text-[26px] text-[#454545] font-semibold mb-[30px]">개인 기본 정보</p>
+          <p className="text-[26px] text-ink font-semibold mb-[30px]">개인 기본 정보</p>
 
           {/* 생년월일 컴포넌트 그리드 스케일링 */}
           <div className="pl-2 mb-[32px]">
@@ -402,8 +402,8 @@ export function StepPersonalInfo({ data, setData, onPrev, onNext, onSkip }) {
                         }}
                       className="w-full border-none outline-none focus:ring-0 p-0 m-0 bg-transparent" />
                   </div>
-                  <div className="h-[46px] min-w-[64px] px-4 border rounded-[4px] border-[#03BFA5] bg-[#FFFFFF] flex items-center justify-center">
-                    <span className="text-[18px] text-[#03BFA5] font-normal">만원</span>
+                  <div className="h-[46px] min-w-[64px] px-4 border rounded-[4px] border-brand bg-[#FFFFFF] flex items-center justify-center">
+                    <span className="text-[18px] text-brand font-normal">만원</span>
                   </div>
                 </div>
                 <div className="flex-1 min-w-[340px]">
@@ -426,7 +426,7 @@ export function StepRegion({ data, setData, cats, onNext, onPrev, onSkip }) {
       <StepLayout step={2} title="상세 정보" sub="Y-Fin.만의 정확한 적합도 분석과 예상 수익률 계산을 위해 필요한 정보입니다." onSkip={onSkip}>
         <div className="mt-8 pl-4">
           <div className="flex items-center mb-[26px]">
-            <p className="text-[26px] text-[#454545] font-semibold">거주지역</p>
+            <p className="text-[26px] text-ink font-semibold">거주지역</p>
           </div>
           <div className="flex w-full max-w-[610px] flex-col gap-[10px]">
             <RegionSelect
@@ -480,20 +480,20 @@ export function StepHouseholdIncome({ data, setData, cats, onPrev, onNext, onSki
   return (
       <StepLayout step={2} title="상세 정보" sub="Y-Fin.만의 정확한 적합도 분석과 예상 수익률 계산을 위해 필요한 정보입니다." onSkip={onSkip}>
         <div className="mt-8 pl-4">
-          <p className="text-[26px] text-[#454545] font-semibold mb-[30px]">가구 정보</p>
+          <p className="text-[26px] text-ink font-semibold mb-[30px]">가구 정보</p>
 
           <div className="pl-2">
             <FieldHeader title="가구원 수" required size="small" className="mb-[30px]" />
             <div className="flex h-[56px] w-[235px] items-center justify-center gap-[30px] rounded-full border border-[#CACACA] bg-white p-[10px] shadow-sm mb-[34px]">
               <button type="button"
                 onClick={() => setData({ ...data, householdCount: Math.max(1, count - 1) })}
-                className="flex h-[28px] w-10 items-center justify-center rounded-full border-2 border-[#454545] text-center font-pretendard text-[25px] leading-none text-[#454545] hover:bg-gray-50">-</button>
+                className="flex h-[28px] w-10 items-center justify-center rounded-full border-2 border-ink text-center font-pretendard text-[25px] leading-none text-ink hover:bg-gray-50">-</button>
               <span className="font-pretendard text-[25px] text-center text-[#000000]">
                 {count}인
               </span>
               <button type="button"
                 onClick={() => setData({ ...data, householdCount: Math.max(1, count + 1) })}
-                className="flex h-[28px] w-10 items-center justify-center rounded-full border-2 border-[#454545] text-center font-pretendard text-[25px] leading-none text-[#454545] hover:bg-gray-50">+</button>
+                className="flex h-[28px] w-10 items-center justify-center rounded-full border-2 border-ink text-center font-pretendard text-[25px] leading-none text-ink hover:bg-gray-50">+</button>
             </div>
 
             <FieldHeader title="가구 소득" required size="small" className="mb-[26px]" />
@@ -510,7 +510,7 @@ export function StepHouseholdIncome({ data, setData, cats, onPrev, onNext, onSki
                 return (
                   <label key={item.label}
                     className={`flex h-[54px] items-center gap-[10px] px-[25px] rounded-full border-2 cursor-pointer transition-all ${
-                      isSelected ? "border-[#03BFA5] bg-[#03BFA5] text-white" : "border-[#E0DFDF] bg-white hover:border-[#03BFA5]"
+                      isSelected ? "border-brand bg-brand text-white" : "border-[#E0DFDF] bg-white hover:border-brand"
                     }`}
                   >
                     <input type="checkbox" className="hidden" checked={isSelected}
@@ -520,20 +520,20 @@ export function StepHouseholdIncome({ data, setData, cats, onPrev, onNext, onSki
                       }} />
                     
                     <div className={`w-5 h-5 rounded-[2px] flex items-center justify-center transition-all ${
-                      isSelected ? "bg-white" : "border border-[#454545] bg-white"
+                      isSelected ? "bg-white" : "border border-ink bg-white"
                     }`}>
                       {isSelected && (
-                        <svg className="w-4 h-4 text-[#03BFA5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={4} d="M5 13l4 4L19 7" />
                         </svg>
                       )}
                     </div>
 
-                    <span className={`w-[150px] text-center font-pretendard text-[20px] font-normal ${isSelected ? "text-white" : "text-[#454545]"}`}>
+                    <span className={`w-[150px] text-center font-pretendard text-[20px] font-normal ${isSelected ? "text-white" : "text-ink"}`}>
                       {item.label}
                     </span>
                     {guide && (
-                      <span className={`w-[235px] text-center font-pretendard text-[22px] font-normal ${isSelected ? "text-white" : "text-[#03BFA5]"}`}>
+                      <span className={`w-[235px] text-center font-pretendard text-[22px] font-normal ${isSelected ? "text-white" : "text-brand"}`}>
                         {guide}
                       </span>
                     )}
@@ -568,12 +568,12 @@ export function StepHousing({ data, setData, onPrev, onNext, onSkip }) {
       <StepLayout step={2} title="상세 정보" sub="Y-Fin.만의 정확한 적합도 분석과 예상 수익률 계산을 위해 필요한 정보입니다." onSkip={onSkip}>
         <div className="mt-8 pl-4">
           <div className="flex items-center gap-1.5 mb-[30px]">
-            <p className="text-[26px] text-[#454545] font-semibold">가구 정보</p>
+            <p className="text-[26px] text-ink font-semibold">가구 정보</p>
           </div>
 
           <div className="pl-2">
             <div className="flex items-center gap-1.5 mb-5">
-              <p className="text-[23px] text-[#454545] font-medium">무주택 여부</p>
+              <p className="text-[23px] text-ink font-medium">무주택 여부</p>
             </div>
 
         <div className="flex gap-4 mb-3">
@@ -584,8 +584,8 @@ export function StepHousing({ data, setData, onPrev, onNext, onSkip }) {
                 key={opt}
                 className={`flex h-[50px] min-w-[236px] items-center justify-center gap-3 rounded-full border cursor-pointer transition-all ${
                   isSelected 
-                    ? "border-[#03BFA5] bg-[#03BFA5] text-white" 
-                    : "border-[#D9D9D9] bg-white text-[#454545] hover:border-[#03BFA5]"
+                    ? "border-brand bg-brand text-white" 
+                    : "border-[#D9D9D9] bg-white text-ink hover:border-brand"
                 }`}
               >
                 <input type="checkbox" 
@@ -596,7 +596,7 @@ export function StepHousing({ data, setData, onPrev, onNext, onSkip }) {
                 <div className={`w-4 h-4 rounded-xs flex items-center justify-center transition-all ${
                   isSelected ? "bg-white" : "border border-gray-300 bg-white"}`}>
                   {isSelected && (
-                    <svg className="w-3.5 h-3.5 text-[#03BFA5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-3.5 h-3.5 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={4} d="M5 13l4 4L19 7" />
                     </svg>
                   )}
@@ -608,7 +608,7 @@ export function StepHousing({ data, setData, onPrev, onNext, onSkip }) {
         </div>
 
             <label className={`flex h-[46px] items-center gap-3 px-6 rounded-full border border-[#D9D9D9] transition-all mb-5 cursor-pointer w-full max-w-[488px] ${
-                data.isTenant ? "bg-[#03BFA5] border-[#03BFA5] text-white shadow-md" : "bg-white text-[#454545] hover:border-[#03BFA5]"
+                data.isTenant ? "bg-brand border-brand text-white shadow-md" : "bg-white text-ink hover:border-brand"
               }`}>
               <input type="checkbox" className="hidden" checked={data.isTenant || false}
                 onChange={(e) => setData({ ...data, isTenant: e.target.checked })} />
@@ -616,7 +616,7 @@ export function StepHousing({ data, setData, onPrev, onNext, onSkip }) {
                 data.isTenant ? "bg-white" : "border border-gray-300 bg-white"
               }`}>
                 {data.isTenant && (
-                  <svg className="w-3.5 h-3.5 text-[#03BFA5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-3.5 h-3.5 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={4} d="M5 13l4 4L19 7" />
                   </svg>
                 )}
@@ -646,12 +646,12 @@ export function StepEmployment({ data, setData, onPrev, onNext, onSkip }) {
       <StepLayout step={2} title="상세 정보" sub="Y-Fin.만의 정확한 적합도 분석과 예상 수익률 계산을 위해 필요한 정보입니다." onSkip={onSkip}>
         <div className="mt-8 pl-4">
           <div className="flex items-center gap-1.5 mb-[30px]">
-            <p className="text-[26px] text-[#454545] font-semibold">재직 정보</p>
+            <p className="text-[26px] text-ink font-semibold">재직 정보</p>
           </div>
 
           <div className="pl-2">
             <div className="flex items-center gap-1.5 mb-[34px]">
-              <p className="text-[23px] text-[#454545] font-medium">근속 기간</p>
+              <p className="text-[23px] text-ink font-medium">근속 기간</p>
             </div>
 
             <TenureMonthsField
@@ -660,7 +660,7 @@ export function StepEmployment({ data, setData, onPrev, onNext, onSkip }) {
             />
 
             <label className={`h-[46px] flex items-center gap-3 px-6 rounded-full border border-[#D9D9D9] transition-all mb-3 cursor-pointer w-full max-w-[488px] ${
-                data.isFirstJob ? "bg-[#03BFA5] border-[#03BFA5] text-white shadow-md" : "bg-white text-[#454545] hover:border-[#03BFA5]"
+                data.isFirstJob ? "bg-brand border-brand text-white shadow-md" : "bg-white text-ink hover:border-brand"
               }`}
             >
               <input type="checkbox" className="hidden" checked={data.isFirstJob || false}
@@ -669,7 +669,7 @@ export function StepEmployment({ data, setData, onPrev, onNext, onSkip }) {
                 data.isFirstJob ? "bg-white" : "border border-gray-300 bg-white"
               }`}>
                 {data.isFirstJob && (
-                  <svg className="w-3.5 h-3.5 text-[#03BFA5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-3.5 h-3.5 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={4} d="M5 13l4 4L19 7" />
                   </svg>
                 )}
@@ -712,7 +712,7 @@ export function BankSelector({
   const [activeTab, setActiveTab] = useState('전체');
 
   const colors = {
-    mint: { main: '#03BFA5', bg: '#F2FBF9', text: 'text-[#03BFA5]', border: 'border-[#03BFA5]' },
+    mint: { main: '#03BFA5', bg: '#F2FBF9', text: 'text-brand', border: 'border-brand' },
     blue: { main: '#2C88D9', bg: '#F0F6FF', text: 'text-[#2C88D9]', border: 'border-[#2C88D9]' }
   };
   const themeColor = colors[theme];
@@ -751,7 +751,7 @@ export function BankSelector({
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
         </svg>
           <div className="flex items-center gap-[5px]">
-            <p className="text-[23px] font-medium leading-normal text-[#454545]">{title}</p>
+            <p className="text-[23px] font-medium leading-normal text-ink">{title}</p>
             <span
               className="h-4 w-[14px] text-[26px] font-semibold leading-[16px]"
               style={{ color: themeColor.main }}
@@ -759,12 +759,12 @@ export function BankSelector({
             >
               *
             </span>
-            <span className="text-[18px] font-normal leading-normal text-[#454545]">
+            <span className="text-[18px] font-normal leading-normal text-ink">
               (복수 선택)
             </span>
           </div>
         </div>
-        <p className="text-[18px] font-normal leading-normal text-[#454545]">
+        <p className="text-[18px] font-normal leading-normal text-ink">
           필수 입력 항목입니다.
         </p>
       </div>
@@ -775,7 +775,7 @@ export function BankSelector({
           return (
             <button key={tab.id} onClick={() => setActiveTab(tab.id)}
               className={`flex h-[43px] items-center justify-center gap-[10px] rounded-[10px] border-2 px-5 py-2 text-[20px] font-medium transition-all ${
-                isActive ? `${themeColor.border} ${themeColor.text}` : 'border-[#E0DFDF] text-[#454545] hover:border-[#A5A5A5]'
+                isActive ? `${themeColor.border} ${themeColor.text}` : 'border-[#E0DFDF] text-ink hover:border-[#A5A5A5]'
               }`} style={{ backgroundColor: isActive ? themeColor.bg : '#FFFFFF' }}>
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={tab.icon} /></svg>
               {tab.label}
@@ -796,7 +796,7 @@ export function BankSelector({
               {category.banks.map(bank => {
                 const isSelected = selectedBanks.includes(bank);
                 const isDisabled = disabledBanks.includes(bank);
-                let btnStyle = "border-[#E0DFDF] text-[#454545] bg-white hover:border-[#A5A5A5]";
+                let btnStyle = "border-[#E0DFDF] text-ink bg-white hover:border-[#A5A5A5]";
                 if (isDisabled) btnStyle = "border-[#E0E0E0] text-[#B0B0B0] bg-[#F5F5F5] font-pretendard cursor-not-allowed"; 
                 else if (isSelected) btnStyle = `${themeColor.border} ${themeColor.text} font-pretendard shadow`;
 
@@ -864,7 +864,7 @@ export function StepTransaction({ data, setData, cats, onPrev, onSubmit, onSkip,
     <>
       <StepLayout step={2} title="상세 정보" sub="Y-Fin.만의 정확한 적합도 분석과 예상 수익률 계산을 위해 필요한 정보입니다." onSkip={onSkip}>
         <div className="flex items-center gap-1.5 mb-[30px] pl-4 mt-8">
-          <p className="text-[24px] text-[#454545] font-semibold">거래 이력</p>
+          <p className="text-[24px] text-ink font-semibold">거래 이력</p>
         </div>
 
         <div className="pl-6">
@@ -936,9 +936,9 @@ export function LoadingScreen({ onAnimationComplete, isAnalysisReady = true, eli
       aria-label={isDone ? "상품 분석 완료" : "상품 분석 중"}
     >
       <div className={`relative h-[418px] w-full max-w-[587px] rounded-[25px] transition-colors duration-300 ${
-        isDone ? "bg-[#EFFFFD]" : "bg-[#FFFFFF]"
+        isDone ? "bg-brand-tint" : "bg-[#FFFFFF]"
       }`}>
-        <div className="absolute left-1/2 top-[76px] flex size-[88px] -translate-x-1/2 items-center justify-center rounded-full border-2 border-[#03BFA5] text-[#03BFA5]">
+        <div className="absolute left-1/2 top-[76px] flex size-[88px] -translate-x-1/2 items-center justify-center rounded-full border-2 border-brand text-brand">
           {isDone ? (
             <svg className="size-[45px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12.2 11.2 14.4 15.8 9.7" />
@@ -956,10 +956,10 @@ export function LoadingScreen({ onAnimationComplete, isAnalysisReady = true, eli
 
         {isDone ? (
           <>
-            <h2 className="absolute left-1/2 top-[191px] -translate-x-1/2 text-center text-[24px] font-semibold leading-[1.4] whitespace-nowrap text-[#03BFA5]">
+            <h2 className="absolute left-1/2 top-[191px] -translate-x-1/2 text-center text-[24px] font-semibold leading-[1.4] whitespace-nowrap text-brand">
               분석이 완료됐어요!
             </h2>
-            <p className="absolute left-1/2 top-[244px] -translate-x-1/2 text-center text-[15.85px] leading-[1.2] whitespace-nowrap text-[#03BFA5]">
+            <p className="absolute left-1/2 top-[244px] -translate-x-1/2 text-center text-[15.85px] leading-[1.2] whitespace-nowrap text-brand">
               {hasEligibleProductCount
                 ? `총 ${Number(eligibleProductCount).toLocaleString("ko-KR")}개의 상품 중 나에게 맞는 상품을 찾았어요.`
                 : "나에게 맞는 상품을 찾았어요."}
@@ -967,11 +967,11 @@ export function LoadingScreen({ onAnimationComplete, isAnalysisReady = true, eli
           </>
         ) : (
           <>
-            <h2 className="absolute left-1/2 top-[192px] -translate-x-1/2 text-center text-[24px] font-semibold leading-[1.22] whitespace-nowrap text-[#03BFA5]">
+            <h2 className="absolute left-1/2 top-[192px] -translate-x-1/2 text-center text-[24px] font-semibold leading-[1.22] whitespace-nowrap text-brand">
               입력하신 정보를 바탕으로<br />
               당신에게 Fin.한 상품을 분석 중이에요
             </h2>
-            <p className="absolute left-1/2 top-[274px] -translate-x-1/2 text-center text-[15.9px] leading-[1.2] whitespace-nowrap text-[#03BFA5]">
+            <p className="absolute left-1/2 top-[274px] -translate-x-1/2 text-center text-[15.9px] leading-[1.2] whitespace-nowrap text-brand">
               키워드 ∙ 거래 이력 ∙ 신분을 기반으로 최적의 상품을 계산하고 있어요.
             </p>
           </>
@@ -983,12 +983,12 @@ export function LoadingScreen({ onAnimationComplete, isAnalysisReady = true, eli
           }`}
         >
           <div
-            className="h-full rounded-full bg-[#03BFA5] transition-[width] duration-100 ease-linear"
+            className="h-full rounded-full bg-brand transition-[width] duration-100 ease-linear"
             style={{ width: `${progress}%` }}
           />
         </div>
         <div
-          className={`absolute right-[54px] text-center text-[15.85px] leading-[1.2] text-[#03BFA5] ${
+          className={`absolute right-[54px] text-center text-[15.85px] leading-[1.2] text-brand ${
             isDone ? "top-[316px]" : "top-[360px]"
           }`}
         >

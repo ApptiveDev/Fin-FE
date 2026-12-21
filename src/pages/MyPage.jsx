@@ -80,16 +80,16 @@ function Tabs({ active, onChange, likedCount }) {
           type="button"
           onClick={() => onChange(tab.key)}
           className={`relative flex items-center gap-1.5 py-4 text-[17px] font-semibold transition-colors ${
-            active === tab.key ? "text-[#03BFA5]" : "text-[#A5A5A5] hover:text-[#606060]"
+            active === tab.key ? "text-brand" : "text-[#A5A5A5] hover:text-[#606060]"
           }`}
         >
           {tab.label}
           {typeof tab.badge === "number" && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#03BFA5] text-[12px] font-bold leading-none text-white">
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand text-[12px] font-bold leading-none text-white">
               {tab.badge}
             </span>
           )}
-          {active === tab.key && <span className="absolute inset-x-0 -bottom-0.5 h-0.75 bg-[#03BFA5]" />}
+          {active === tab.key && <span className="absolute inset-x-0 -bottom-0.5 h-0.75 bg-brand" />}
         </button>
       ))}
     </div>
@@ -243,7 +243,7 @@ function LikedCard({ product, onRemove, onViewDetails, onNotify }) {
             <div className="w-px bg-[#EDF1EF]" />
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 px-5 py-3">
               <span className="text-[14px] text-[#8A928F]">예상 만기 기여금 총액</span>
-              <span className="text-[24px] font-bold text-[#03BFA5]">{product.maturityContribution}</span>
+              <span className="text-[24px] font-bold text-brand">{product.maturityContribution}</span>
             </div>
           </div>
           {product.contributionCaption && (
@@ -260,7 +260,7 @@ function LikedCard({ product, onRemove, onViewDetails, onNotify }) {
             <div className="w-px bg-[#EDF1EF]" />
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 px-5 py-3">
               <span className="text-[14px] text-[#8A928F]">최고 금리</span>
-              <span className="text-[24px] font-bold text-[#03BFA5]">{product.maxRate != null ? `연 ${product.maxRate}%` : "정보 없음"}</span>
+              <span className="text-[24px] font-bold text-brand">{product.maxRate != null ? `연 ${product.maxRate}%` : "정보 없음"}</span>
             </div>
           </div>
           <p className="mt-2 text-center text-[14px] text-[#A0A7A3]">상품별 금리 적용 조건은 상세 보기에서 확인해 주세요</p>
@@ -271,11 +271,11 @@ function LikedCard({ product, onRemove, onViewDetails, onNotify }) {
         <button
           type="button"
           onClick={() => onViewDetails(product)}
-          className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-xl border border-[#E6E8EB] bg-white text-[16px] font-semibold text-[#3D3D3D] hover:border-[#03BFA5]"
+          className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-xl border border-[#E6E8EB] bg-white text-[16px] font-semibold text-[#3D3D3D] hover:border-brand"
         >
           상세 보기
         </button>
-        <button type="button" onClick={() => onNotify(product)} className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-xl bg-[#03BFA5] text-[16px] font-semibold text-white hover:bg-[#02A892]">알림 보기</button>
+        <button type="button" onClick={() => onNotify(product)} className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-xl bg-brand text-[16px] font-semibold text-white hover:bg-[#02A892]">알림 보기</button>
       </div>
     </article>
   );
@@ -303,7 +303,7 @@ function LikedProductsCarousel({ products, onRemove, onViewDetails, onNotify }) 
           onClick={() => goToPage(currentPage - 1)}
           disabled={currentPage === 0}
           aria-label="이전 상품"
-          className="absolute -left-5 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#D5D5D5] bg-white pb-0.5 pr-0.5 text-[19px] font-medium text-[#726E6E] shadow-sm transition-colors hover:border-[#03BFA5] hover:text-[#03BFA5] disabled:cursor-not-allowed disabled:opacity-40"
+          className="absolute -left-5 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#D5D5D5] bg-white pb-0.5 pr-0.5 text-[19px] font-medium text-[#726E6E] shadow-sm transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
         >
           <span className="inline-block scale-y-180">&lt;</span>
         </button>
@@ -319,7 +319,7 @@ function LikedProductsCarousel({ products, onRemove, onViewDetails, onNotify }) 
           onClick={() => goToPage(currentPage + 1)}
           disabled={currentPage === totalPages - 1}
           aria-label="다음 상품"
-          className="absolute -right-5 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#D5D5D5] bg-white pb-0.5 pl-0.5 text-[19px] font-medium text-[#726E6E] shadow-sm transition-colors hover:border-[#03BFA5] hover:text-[#03BFA5] disabled:cursor-not-allowed disabled:opacity-40"
+          className="absolute -right-5 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#D5D5D5] bg-white pb-0.5 pl-0.5 text-[19px] font-medium text-[#726E6E] shadow-sm transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
         >
           <span className="inline-block scale-y-180">&gt;</span>
         </button>
@@ -333,7 +333,7 @@ function LikedProductsCarousel({ products, onRemove, onViewDetails, onNotify }) 
               type="button"
               onClick={() => goToPage(i)}
               aria-label={`${i + 1}번째 페이지`}
-              className={`h-2 rounded-full transition-all ${i === currentPage ? "w-6.5 bg-[#03BFA5]" : "w-2 bg-[#CFD8D4]"}`}
+              className={`h-2 rounded-full transition-all ${i === currentPage ? "w-6.5 bg-brand" : "w-2 bg-[#CFD8D4]"}`}
             />
           ))}
         </div>
@@ -345,7 +345,7 @@ function LikedProductsCarousel({ products, onRemove, onViewDetails, onNotify }) 
 function EmptyLikedState({ onGoRecommend }) {
   return (
     <div className="flex flex-col items-center justify-center gap-5 py-24 text-center">
-      <div className="flex size-20 items-center justify-center rounded-full bg-[#EFFFFD]">
+      <div className="flex size-20 items-center justify-center rounded-full bg-brand-tint">
         <img src={heartIcon} alt="" className="size-9 object-contain" />
       </div>
       <div>
@@ -361,7 +361,7 @@ function EmptyLikedState({ onGoRecommend }) {
       <button
         type="button"
         onClick={onGoRecommend}
-        className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-[#03BFA5] px-7 text-[17px] font-medium text-white transition-colors hover:bg-[#02A892]"
+        className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-brand px-7 text-[17px] font-medium text-white transition-colors hover:bg-[#02A892]"
       >
         내 추천 상품 보러 가기 →
       </button>
@@ -379,9 +379,9 @@ function LikedTab({ favorites, showComparisonNotice, onRemove, onGoRecommend, on
 
   return (
     <section>
-      <h1 className="mb-5 text-[28px] font-bold text-[#222222]">찜해둔 Fin. <span className="text-[#03BFA5]">{favorites.length}</span></h1>
+      <h1 className="mb-5 text-[28px] font-bold text-[#222222]">찜해둔 Fin. <span className="text-brand">{favorites.length}</span></h1>
       {showComparisonNotice && (
-        <div className="mb-3 rounded-lg border border-[#03BFA5] bg-[#EFFFFD] px-6 py-3 text-center text-[17px] text-[#0C7C6E]">
+        <div className="mb-3 rounded-lg border border-brand bg-brand-tint px-6 py-3 text-center text-[17px] text-[#0C7C6E]">
           정부 상품의 기여금 환산 수익률과 은행 상품의 달성 가능 금리는 산정 기준이 달라 수치를 직접 비교할 수 없어요.
         </div>
       )}
@@ -408,18 +408,18 @@ function FieldShell({ label, required, empty, emptyHelper, onEdit, className = "
   return (
     <div
       className={`relative rounded-[10px] border px-5 py-4 pr-12 ${
-        empty ? "border-dashed border-[#03BFA5]" : "bg-white border-[#E6E9E8]"
+        empty ? "border-dashed border-brand" : "bg-white border-[#E6E9E8]"
       } ${className}`}
     >
-      <p className={`mb-1 flex items-center gap-1 text-[17px] font-medium ${empty ? "text-[#8A8F99]" : "text-[#626866]"}`}>
+      <p className={`mb-1 flex items-center gap-1 text-[17px] font-medium ${empty ? "text-muted" : "text-[#626866]"}`}>
         {label}
         {required && <span className="text-[#EF5B6E]">*</span>}
       </p>
 
       {empty ? (
         <>
-          <p className="text-[21px] font-semibold text-[#8A8F99]">미입력</p>
-          {emptyHelper && <p className="text-[17px] text-[#8A8F99]">{emptyHelper}</p>}
+          <p className="text-[21px] font-semibold text-muted">미입력</p>
+          {emptyHelper && <p className="text-[17px] text-muted">{emptyHelper}</p>}
         </>
       ) : (
         children
@@ -429,8 +429,8 @@ function FieldShell({ label, required, empty, emptyHelper, onEdit, className = "
         type="button"
         onClick={onEdit}
         aria-label={`${label} 수정`}
-        className={`absolute right-3 top-3 flex size-8 items-center justify-center rounded-md border text-[#03BFA5] transition-colors hover:border-[#03BFA5] ${
-          empty ? "border-[#03BFA5]" : "bg-white border-[#E6E9E8]"
+        className={`absolute right-3 top-3 flex size-8 items-center justify-center rounded-md border text-brand transition-colors hover:border-brand ${
+          empty ? "border-brand" : "bg-white border-[#E6E9E8]"
         }`}
       >
         <PencilIcon className="size-4" />
@@ -460,7 +460,7 @@ function TextField({ label, required, value, caption, emptyHelper, onEdit, inlin
 function Pill({ children, variant = "outline" }) {
   const variantClass =
     variant === "solid"
-      ? "rounded-full bg-[#03BFA5] text-[16.5px] font-normal text-white"
+      ? "rounded-full bg-brand text-[16.5px] font-normal text-white"
       : "rounded-md border border-[#DCE3E0] bg-white text-[18.5px] font-bold text-black";
 
   return <span className={`px-3.5 py-1.25 ${variantClass}`}>{children}</span>;
@@ -518,10 +518,10 @@ function SavingsGoalBox({ goalKey, goal, categories, onEdit }) {
     return (
       <div className="flex flex-col rounded-[10px] border border-dashed border-[#D5D5D5] bg-[#FAFAFA] p-5">
         <div className="mb-2 flex items-center gap-2">
-          <span className="text-[20px] font-bold text-[#8A8F99]">{copy.title}</span>
-          <span className="rounded-full bg-[#F5F5F5] px-2 py-0.5 text-[15px] font-semibold text-[#8A8F99]">미입력</span>
+          <span className="text-[20px] font-bold text-muted">{copy.title}</span>
+          <span className="rounded-full bg-[#F5F5F5] px-2 py-0.5 text-[15px] font-semibold text-muted">미입력</span>
         </div>
-        <p className="mb-4 text-[16px] leading-relaxed text-[#8A8F99]">
+        <p className="mb-4 text-[16px] leading-relaxed text-muted">
           {copy.description}
           <br />
           {copy.addHint}
@@ -529,7 +529,7 @@ function SavingsGoalBox({ goalKey, goal, categories, onEdit }) {
         <button
           type="button"
           onClick={onEdit}
-          className="mt-auto rounded-full border border-[#03BFA5] bg-white py-2.5 text-[17px] font-medium text-[#03BFA5] transition-colors hover:bg-[#F7FFFE]"
+          className="mt-auto rounded-full border border-brand bg-white py-2.5 text-[17px] font-medium text-brand transition-colors hover:bg-[#F7FFFE]"
         >
           {copy.addLabel}
         </button>
@@ -538,17 +538,17 @@ function SavingsGoalBox({ goalKey, goal, categories, onEdit }) {
   }
 
   return (
-    <div className="rounded-[10px] border-[2.5px] border-[#03BFA5] bg-white p-5">
+    <div className="rounded-[10px] border-[2.5px] border-brand bg-white p-5">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="text-[20px] font-bold text-[#26313A]">{copy.title}</span>
-          <span className="rounded-full bg-[#EFFFFD] px-2 py-0.5 text-[15px] font-semibold text-[#03BFA5]">추천 중</span>
+          <span className="rounded-full bg-brand-tint px-2 py-0.5 text-[15px] font-semibold text-brand">추천 중</span>
         </div>
         <button
           type="button"
           onClick={onEdit}
           aria-label={`${copy.title} 수정`}
-          className="flex size-8 items-center justify-center rounded-md border bg-white border-[#E6E9E8] text-[#03BFA5] transition-colors hover:border-[#03BFA5]"
+          className="flex size-8 items-center justify-center rounded-md border bg-white border-[#E6E9E8] text-brand transition-colors hover:border-brand"
         >
           <PencilIcon className="size-4" />
         </button>
@@ -557,7 +557,7 @@ function SavingsGoalBox({ goalKey, goal, categories, onEdit }) {
       <Pill variant="solid">#{period?.optionValue || ""}</Pill>
       <p className="mb-1 mt-3 text-[16px] text-[#8A8A8A]">{copy.amountLabel}</p>
       <div className="flex items-center gap-1">
-        <span className="text-[25px] font-bold text-[#03BFA5]">{goal.amount}</span>
+        <span className="text-[25px] font-bold text-brand">{goal.amount}</span>
         <span className="text-[17px] font-medium text-black">만원</span>
       </div>
     </div>
@@ -568,13 +568,13 @@ function SavingsGoalsField({ savingsGoals, categories, onEditShortTerm, onEditLo
   return (
     <div className="mb-4 rounded-[10px] border border-[#E6E9E8] bg-white p-5">
       <div className="mb-1.5 flex items-center gap-1.5">
-        <TargetIcon className="size-5 shrink-0 text-[#03BFA5]" />
+        <TargetIcon className="size-5 shrink-0 text-brand" />
         <h4 className="text-[19px] font-bold text-[#26313A]">대분류별 저축 목표</h4>
         <span className="text-[18px] font-semibold text-[#EF5B6E]">*</span>
       </div>
       <p className="mb-4 text-[16px] leading-relaxed text-[#767676]">
         저축기간에 따라 상품군 대분류가 정해져요. 설정한 대분류만 추천 리스트에 나오고, 두 개를 다 채우면 결과에서{" "}
-        <span className="font-semibold text-[#03BFA5]">단기 예치 | 목돈 만들기</span> 탭을 전환하며 볼 수 있어요.
+        <span className="font-semibold text-brand">단기 예치 | 목돈 만들기</span> 탭을 전환하며 볼 수 있어요.
       </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <SavingsGoalBox goalKey="shortTerm" goal={savingsGoals.shortTerm} categories={categories} onEdit={onEditShortTerm} />
@@ -619,7 +619,7 @@ function InfoTab({ profile, categories, optionTags, savingsGoals, onEditField, o
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="rounded-lg bg-[#EFFFFD] px-5 py-3 text-[18px] leading-snug text-[#03BFA5]">
+      <div className="rounded-lg bg-brand-tint px-5 py-3 text-[18px] leading-snug text-brand">
         <p>다음 추천 시 자동으로 채워지는 정보예요.</p>
         <p className="flex flex-wrap items-center gap-1 font-semibold">
           항목 편집은 각 항목의 <PencilIcon className="size-3.5" /> 버튼을 눌러 진행할 수 있어요.
@@ -724,7 +724,7 @@ function InfoTab({ profile, categories, optionTags, savingsGoals, onEditField, o
           type="button"
           onClick={onResubmit}
           disabled={resubmitting}
-          className="flex h-15 w-full items-center justify-center gap-2 rounded-lg bg-[#03BFA5] text-[21px] font-medium text-white transition-colors hover:bg-[#02A892] disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex h-15 w-full items-center justify-center gap-2 rounded-lg bg-brand text-[21px] font-medium text-white transition-colors hover:bg-[#02A892] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {resubmitting ? "분석 중이에요..." : "이 정보로 다시 추천 받기 →"}
         </button>

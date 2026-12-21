@@ -86,7 +86,7 @@ function App() {
           <Route path="/" element={<Introduce />} />
 
           <Route path="/terms" element={
-            <div className="min-h-screen bg-[#EFFFFD]">
+            <div className="min-h-screen bg-brand-tint">
               <Agreement />
             </div>
           } />
