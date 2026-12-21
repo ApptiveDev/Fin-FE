@@ -14,6 +14,7 @@ import applicationFallbackCopyIcon from "../assets/application-fallback/copy.svg
 import applicationFallbackLocationIcon from "../assets/application-fallback/location.svg";
 import { fetchProductDetail } from "../api/search";
 import { fetchFavoriteStatus, addFavorite, deleteFavorite } from "../api/favorites";
+import ModalOverlay from "../components/ModalOverlay";
 
 function ArrowLeftIcon({ className = "" }) {
   return (
@@ -355,7 +356,7 @@ function ApplicationFallbackModal({ product, onClose, onOpenInstitutionPage }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4 py-8" role="presentation" onMouseDown={onClose}>
+    <ModalOverlay className="z-[60] px-4 py-8" role="presentation" onMouseDown={onClose}>
       <section
         role="dialog"
         aria-modal="true"
@@ -398,13 +399,13 @@ function ApplicationFallbackModal({ product, onClose, onOpenInstitutionPage }) {
           <p>신청은 기관 공식 페이지에서 진행됩니다.</p>
         </div>
       </section>
-    </div>
+    </ModalOverlay>
   );
 }
 
 function LoginRequiredModal({ onClose, onLogin }) {
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4 py-8" role="presentation" onMouseDown={onClose}>
+    <ModalOverlay className="z-[60] px-4 py-8" role="presentation" onMouseDown={onClose}>
       <section
         role="dialog"
         aria-modal="true"
@@ -422,7 +423,7 @@ function LoginRequiredModal({ onClose, onLogin }) {
           <button type="button" onClick={onLogin} className="h-12 cursor-pointer rounded-[10px] bg-brand text-[16px] font-semibold text-white">로그인</button>
         </div>
       </section>
-    </div>
+    </ModalOverlay>
   );
 }
 

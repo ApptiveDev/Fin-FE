@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import ModalOverlay from "./ModalOverlay";
 
 export default function KeywordAlertModal({ onClose }) {
   useEffect(() => {
@@ -11,8 +12,8 @@ export default function KeywordAlertModal({ onClose }) {
   }, [onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-100 flex items-start justify-center bg-[#989898]/53 px-4 pt-[33.5vh]"
+    <ModalOverlay
+      tone="gray" align="start" className="z-100 px-4 pt-[33.5vh]"
       role="presentation"
       onMouseDown={onClose}
     >
@@ -64,6 +65,6 @@ export default function KeywordAlertModal({ onClose }) {
           확인
         </button>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }

@@ -11,6 +11,7 @@ import { HOUSEHOLD_STEP_SCROLL } from "../utils/recommendScroll";
 import useMedianIncomes from "../hooks/UseMedianIncomes";
 import { getIncomeGuide, percentFromLabel } from "../utils/medianIncome";
 import { useState, useEffect, useRef } from "react";
+import ModalOverlay from "./ModalOverlay";
 
 function FieldHeader({
   title,
@@ -929,8 +930,8 @@ export function LoadingScreen({ onAnimationComplete, isAnalysisReady = true, eli
     && eligibleProductCount !== "";
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#989898]/53 px-4"
+    <ModalOverlay
+      tone="gray" className="z-[100] px-4"
       role="dialog"
       aria-modal="true"
       aria-label={isDone ? "상품 분석 완료" : "상품 분석 중"}
@@ -995,6 +996,6 @@ export function LoadingScreen({ onAnimationComplete, isAnalysisReady = true, eli
           {progress}%
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }

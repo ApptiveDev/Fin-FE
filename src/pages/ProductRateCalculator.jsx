@@ -8,6 +8,7 @@ import { openProductApplication } from "../utils/productApplyLink";
 import { useAuth } from "../context/AuthContext";
 import { requestCalculation } from "../api/calculator";
 import { calculateInterestLocally } from "../utils/interestCalculation";
+import ModalOverlay from "../components/ModalOverlay";
 
 function ArrowLeftIcon({ className = "" }) {
   return (
@@ -176,7 +177,7 @@ function RateEditModal({ calculator, onClose, onSave }) {
     .reduce((sum, condition) => sum + condition.rate, 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" role="presentation">
+    <ModalOverlay className="z-50 px-4" role="presentation">
       <section role="dialog" aria-modal="true" aria-labelledby="rate-edit-title" className="w-full max-w-[620px] rounded-[20px] bg-white p-8 shadow-xl">
         <div className="flex items-start justify-between gap-6">
           <div>
@@ -210,7 +211,7 @@ function RateEditModal({ calculator, onClose, onSave }) {
           <button type="button" onClick={() => onSave(conditions)} className="h-14 rounded-[10px] bg-brand text-[18px] font-semibold text-white">적용하기</button>
         </div>
       </section>
-    </div>
+    </ModalOverlay>
   );
 }
 

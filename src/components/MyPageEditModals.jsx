@@ -9,6 +9,7 @@ import { getSavingPlanType } from "../utils/recommendationPayload";
 import useMedianIncomes from "../hooks/UseMedianIncomes";
 import { getIncomeGuide } from "../utils/medianIncome";
 import { BANK_CATEGORIES } from "../data/banks";
+import ModalOverlay from "./ModalOverlay";
 
 const INCOME_LEVELS = [
   { percent: 60, guide: "월 154만원 이하" },
@@ -69,8 +70,8 @@ export function ModalShell({
   children,
 }) {
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 px-4"
+    <ModalOverlay
+      className="z-[100] px-4"
       role="presentation"
       onMouseDown={onClose}
     >
@@ -116,7 +117,7 @@ export function ModalShell({
         </div>
       </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }
 
@@ -536,7 +537,7 @@ function TransactionModal({ profile, onClose, onSave }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 px-4" role="presentation" onMouseDown={onClose}>
+    <ModalOverlay className="z-[100] px-4" role="presentation" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -601,7 +602,7 @@ function TransactionModal({ profile, onClose, onSave }) {
         </div>
       </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }
 

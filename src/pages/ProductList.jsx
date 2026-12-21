@@ -22,6 +22,7 @@ import { MOCK_LONG_TERM_RESULT, MOCK_SHORT_TERM_RESULT } from "../data/productLi
 import { fetchCategories } from "../api/categories";
 import { fetchProfile, overwriteProfile } from "../api/profile";
 import { isMockMode } from "../utils/devMode";
+import ModalOverlay from "../components/ModalOverlay";
 
 const LONG_TERM_SECTIONS = [
   { name: "정부 청년 상품" },
@@ -665,7 +666,7 @@ export default function ProductList() {
 
       {/* 모달 팝업 */}
       {blockedModalReason && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <ModalOverlay className="z-50">
           <div className="bg-white rounded-3xl w-full max-w-[550px] px-22 py-18 text-center shadow-2xl relative">
             <button onClick={() => setBlockedModalReason(null)} className="absolute top-6 right-6 text-gray-400 hover:text-gray-600">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -705,7 +706,7 @@ export default function ProductList() {
               </div>
             )}
           </div>
-        </div>
+        </ModalOverlay>
       )}
     </div>
   );

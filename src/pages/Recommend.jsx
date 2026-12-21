@@ -15,6 +15,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { readPersistedRecommendation } from "../utils/recommendationResult";
 import { useAuth } from "../context/AuthContext";
 import { HOUSEHOLD_STEP_SCROLL, RECOMMEND_AUTO_SCROLL } from "../utils/recommendScroll";
+import ModalOverlay from "../components/ModalOverlay";
 
 // 정보 입력창이 펼쳐지고 접히는 애니메이션 시간(ms). index.css의 step-reveal/step-collapse(300ms)와 맞춘다.
 const FORM_ANIMATION_MS = 300;
@@ -117,8 +118,8 @@ function SaveConsentTerms() {
 
 function ProfileSaveConsentModal({ onClose, onViewTerms, onContinueWithoutSaving, onSaveAndContinue, showTerms }) {
   return (
-    <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 px-4 py-6"
+    <ModalOverlay
+      className="z-[110] px-4 py-6"
       role="presentation"
       onMouseDown={onClose}
     >
@@ -151,7 +152,7 @@ function ProfileSaveConsentModal({ onClose, onViewTerms, onContinueWithoutSaving
           />
         )}
       </section>
-    </div>
+    </ModalOverlay>
   );
 }
 
