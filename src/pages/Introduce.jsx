@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useGoToRecommend from '../hooks/UseGoToRecommend';
+import Spinner from '../components/Spinner';
 import useScrollFadeIn from '../hooks/UseScrollFadeIn';
 import usePageScale from '../hooks/UsePageScale';
 import PhoneAnimation from '../components/phone_motion';
@@ -398,7 +399,7 @@ function MyPageSection() {
   const fit = useFitScale(850);
   const navigate = useNavigate();
   const { accessToken, isInitialized } = useAuth();
-  const goToRecommend = useGoToRecommend();
+  const { goToRecommend, loading } = useGoToRecommend();
   // 이미 로그인한 사람에게는 회원가입 버튼이 의미가 없다. 로그인 여부가 확정되기 전에는 깜빡이지 않게 숨긴다.
   const showSignupButton = isInitialized && !accessToken;
 
@@ -447,10 +448,11 @@ function MyPageSection() {
           <button
             type="button"
             onClick={goToRecommend}
-            className="flex items-center gap-[10px] whitespace-nowrap rounded-full bg-[#03BFA5] py-[18px] pl-[32px] pr-[28px] text-[20px] font-bold text-white"
+            disabled={loading}
+            className="flex items-center gap-[10px] whitespace-nowrap rounded-full bg-[#03BFA5] py-[18px] pl-[32px] pr-[28px] text-[20px] font-bold text-white disabled:cursor-wait"
           >
-            내 조건 맞춤 추천 받기
-            <img src={arrowCta} alt="" className="h-[12px] w-[14px]" />
+            {loading ? '불러오는 중…' : '내 조건 맞춤 추천 받기'}
+            {loading ? <Spinner className="size-[18px]" /> : <img src={arrowCta} alt="" className="h-[12px] w-[14px]" />}
           </button>
         </div>
       </div>
