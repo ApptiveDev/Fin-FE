@@ -8,6 +8,8 @@ import { BirthdateFields, RegionSelect, TenureMonthsField } from "./ProfileField
 import { toggleField } from "../utils/toggleField";
 import { getSavingPlanType } from "../utils/recommendationPayload";
 import { HOUSEHOLD_STEP_SCROLL } from "../utils/recommendScroll";
+import useMedianIncomes from "../hooks/UseMedianIncomes";
+import { getIncomeGuide, percentFromLabel } from "../utils/medianIncome";
 import { useState, useEffect, useRef } from "react";
 
 function FieldHeader({
@@ -464,6 +466,7 @@ function scrollCardBottomIntoView(inputElement) {
 
 export function StepHouseholdIncome({ data, setData, cats, onPrev, onNext, onSkip, onAfterNext }) {
   const count = data.householdCount || 1;
+  const medianIncomes = useMedianIncomes(count);
   // 2단계를 건너뛴 게 아니라 이 화면까지 실제로 들어왔다면, 화면에 보이는 "1인"이
   // 곧 사용자가 확인한 값이므로 state에도 반영한다. 이미 값이 있으면(스테퍼 조작 또는
   // 재마운트 전 선택) 덮어쓰지 않는다.
@@ -498,6 +501,12 @@ export function StepHouseholdIncome({ data, setData, cats, onPrev, onNext, onSki
             <div className="flex flex-col gap-[10px] mb-[14px] w-full max-w-[570px]">
               {cats.incomeLevel.map((item) => {
                 const isSelected = data.incomeLevel === item.label;
+                const guide = getIncomeGuide({
+                  incomes: medianIncomes,
+                  percent: percentFromLabel(item.label),
+                  householdSize: count,
+                  staticGuide: item.amount,
+                });
                 return (
                   <label key={item.label}
                     className={`flex h-[54px] items-center gap-[10px] px-[25px] rounded-full border-2 cursor-pointer transition-all ${
@@ -523,9 +532,9 @@ export function StepHouseholdIncome({ data, setData, cats, onPrev, onNext, onSki
                     <span className={`w-[150px] text-center font-pretendard text-[20px] font-normal ${isSelected ? "text-white" : "text-[#454545]"}`}>
                       {item.label}
                     </span>
-                    {item.amount && (
+                    {guide && (
                       <span className={`w-[235px] text-center font-pretendard text-[22px] font-normal ${isSelected ? "text-white" : "text-[#03BFA5]"}`}>
-                        {item.amount}
+                        {guide}
                       </span>
                     )}
                   </label>
