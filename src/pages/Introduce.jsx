@@ -274,7 +274,7 @@ function CompareSection() {
   const fit = useFitScale(990);
 
   return (
-    <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-[#F7FEFD] py-[40px]">
+    <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-white py-[40px]">
       <div style={{ zoom: fit }}>
       <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-[#454545]`}>
         잠깐 둘 돈과 오래 모을 돈,<br /><span className="text-[#03BFA5]">비교하는 기준</span>부터 달라요
