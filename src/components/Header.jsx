@@ -7,16 +7,12 @@ import { clearPersistedRecommendation, readPersistedRecommendation } from '../ut
 import { searchWithSavedProfile } from '../utils/profileRecommendation'
 
 export default function Header() {
-  const location = useLocation()
-  const isCalendarHeader = location.pathname === '/calendar'
-  const isMyPageHeader = location.pathname === '/mypage'
-
   return (
     <header className="sticky top-0 z-50 w-full bg-white">
-      <div className={`mx-auto flex h-14 max-w-480 items-center justify-between px-4 sm:h-16 sm:px-6 lg:px-[3.5%] ${isCalendarHeader || isMyPageHeader ? 'lg:h-[100px]' : 'lg:h-18'}`}>
+      <div className="mx-auto flex h-14 max-w-480 items-center justify-between px-4 sm:h-16 sm:px-6 lg:px-[3.5%] lg:h-18">
         <Logo />
         <NavMenu />
-        <UserButtons isCalendarHeader={isCalendarHeader} />
+        <UserButtons />
       </div>
     </header>
   )
@@ -94,7 +90,7 @@ function NavMenu() {
   )
 }
 
-function UserButtons({ isCalendarHeader }) {
+function UserButtons() {
   const { accessToken, setAccessToken } = useAuth()
   const navigate = useNavigate()
 
@@ -115,7 +111,7 @@ function UserButtons({ isCalendarHeader }) {
       <div className="flex shrink-0 items-center gap-3 font-pretendard text-[14.5px]">
         <button
           onClick={() => navigate('/mypage')}
-          className={`text-[#515151] border border-gray-300 rounded-lg h-9 px-4 hover:border-[#03BFA5] hover:text-[#03BFA5] transition-colors whitespace-nowrap ${isCalendarHeader ? 'lg:h-[49px] lg:w-28' : ''}`}
+          className={`text-[#515151] border border-gray-300 rounded-lg h-9 px-4 hover:border-[#03BFA5] hover:text-[#03BFA5] transition-colors whitespace-nowrap`}
         >
           프로필
         </button>
@@ -131,32 +127,32 @@ function UserButtons({ isCalendarHeader }) {
 
   return (
     <div className="flex shrink-0 items-center gap-3 font-pretendard text-[14.5px]">
-      <LoginButton isCalendarHeader={isCalendarHeader} />
-      <JoinButton isCalendarHeader={isCalendarHeader} />
+      <LoginButton />
+      <JoinButton />
     </div>
   )
 }
 
-function LoginButton({ isCalendarHeader }) {
+function LoginButton() {
   const navigate = useNavigate()
   return (
     <button
       type="button"
       onClick={() => navigate('/login')}
-      className={`text-[#515151] border border-gray-300 rounded-lg h-9 w-19.5 hover:border-[#03BFA5] hover:text-[#03BFA5] transition-colors whitespace-nowrap ${isCalendarHeader ? 'lg:h-[49px] lg:w-28' : ''}`}
+      className={`text-[#515151] border border-gray-300 rounded-lg h-9 w-19.5 hover:border-[#03BFA5] hover:text-[#03BFA5] transition-colors whitespace-nowrap`}
     >
       로그인
     </button>
   )
 }
 
-function JoinButton({ isCalendarHeader }) {
+function JoinButton() {
   const navigate = useNavigate()
   return (
     <button
       type="button"
       onClick={() => navigate('/terms')}
-      className={`text-white bg-[#03BFA5] rounded-lg h-9 w-19.5 hover:bg-[#02a892] transition-colors whitespace-nowrap ${isCalendarHeader ? 'lg:h-[49px] lg:w-28' : ''}`}
+      className={`text-white bg-[#03BFA5] rounded-lg h-9 w-19.5 hover:bg-[#02a892] transition-colors whitespace-nowrap`}
     >
       회원가입
     </button>
