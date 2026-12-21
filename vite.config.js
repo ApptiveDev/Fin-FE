@@ -12,4 +12,11 @@ export default defineConfig({
     }),
     tailwindcss(),
   ],
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{js,jsx}'],
+    css: false,
+    setupFiles: ['./src/test/setup.js'],
+    restoreMocks: true,
+  },
 })
