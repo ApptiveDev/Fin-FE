@@ -6,10 +6,12 @@ import AgreementItem from '../components/AgreementItem';
 import ContentModal from '../components/ContentModal';
 
 function Agreement() {
-  const { accessToken, setUserRole } = useAuth();
+  const { accessToken, setAccessToken, setUserRole } = useAuth();
   const navigate = useNavigate();
   const [terms, setTerms] = useState([]);
   const [checks, setChecks] = useState({ age: false });
+  // 이미 동의한 약관이 있는데 필수 약관 중 동의가 빠진 게 있으면, 약관이 개정돼 다시 동의하는 경우다.
+  const [isReconsent, setIsReconsent] = useState(false);
   const [selectedTerm, setSelectedTerm] = useState(null);
 
   const isAllChecked = Object.values(checks).every(Boolean);
@@ -26,9 +28,13 @@ function Agreement() {
         const res = await client.get("/term", withAuth(accessToken));
         const data = res.data;
         setTerms(data);
-        const initialChecks = { age: false };
-        data.forEach(t => { initialChecks[t.code] = false; });
+        // 이미 동의한 약관은 체크된 채로 시작한다. 모두 해제로 시작하면 선택 약관(마케팅 등)에
+        // 동의했던 사람이 그대로 넘어갈 때 동의가 조용히 철회된다.
+        const hasAgreedBefore = data.some(t => t.agreed);
+        const initialChecks = { age: hasAgreedBefore };
+        data.forEach(t => { initialChecks[t.code] = Boolean(t.agreed); });
         setChecks(initialChecks);
+        setIsReconsent(hasAgreedBefore && data.some(t => t.isRequired && !t.agreed));
       } catch (e) {
         console.error(e);
       }
@@ -62,6 +68,14 @@ function Agreement() {
       const data = res.data;
       if (data?.userRole) setUserRole(data.userRole);
 
+      // 약관 동의 권한은 액세스 토큰을 새로 발급받아야 적용된다. 실패해도 동의 자체는 저장됐으니 이동은 계속한다.
+      try {
+        const refreshed = await client.post('/auth/refresh', {});
+        setAccessToken(refreshed.data.data);
+      } catch (e) {
+        console.error(e);
+      }
+
       navigate('/introduce', { replace: true });
     } catch (e) {
       console.error(e);
@@ -76,7 +90,9 @@ function Agreement() {
       {/* 약관 동의 모달 */}
       <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[60]">
         <div className="bg-white font-pretendard text-[#515151] w-full mt-5 max-w-2xl p-9 rounded-2xl shadow-2xl">
-          <h2 className="text-xl font-bold mb-5 mt-6">이용약관에 동의해주세요.</h2>
+          <h2 className="text-xl font-bold mb-5 mt-6">
+            {isReconsent ? '약관이 변경됐어요. 다시 동의해주세요.' : '이용약관에 동의해주세요.'}
+          </h2>
 
           {/* 전체 동의 */}
           <div className="p-5 bg-[#EFEFEF] rounded-lg mb-6">
