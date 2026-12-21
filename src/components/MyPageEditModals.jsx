@@ -6,6 +6,8 @@ import InfoBox from "./InfoBox";
 import { AmountField, BankSelector, SavingPeriodField } from "./RecommendSteps";
 import { findCategoryOptions, findSelectedOptionIds, replaceCategorySelection } from "../hooks/UseMyPage";
 import { getSavingPlanType } from "../utils/recommendationPayload";
+import useMedianIncomes from "../hooks/UseMedianIncomes";
+import { getIncomeGuide } from "../utils/medianIncome";
 
 const BANK_CATEGORIES = [
   { id: "시중", title: "시중은행", banks: ["KB국민", "신한", "하나", "우리", "SC제일", "iM뱅크"] },
@@ -223,6 +225,7 @@ function MonthlyGoalModal({ profile, onClose, onSave }) {
 
 function HouseholdModal({ profile, onClose, onSave }) {
   const [count, setCount] = useState(profile.householdSize || 1);
+  const medianIncomes = useMedianIncomes(count);
   const [percent, setPercent] = useState(profile.householdIncomePercent || null);
 
   const handleSave = () => {
@@ -255,6 +258,12 @@ function HouseholdModal({ profile, onClose, onSave }) {
       <div className="mb-3 flex flex-col gap-2">
         {INCOME_LEVELS.map((item) => {
           const isSelected = percent === item.percent;
+          const guide = getIncomeGuide({
+            incomes: medianIncomes,
+            percent: item.percent,
+            householdSize: count,
+            staticGuide: item.guide,
+          });
           return (
             <label
               key={item.percent}
@@ -276,7 +285,7 @@ function HouseholdModal({ profile, onClose, onSave }) {
                 {isSelected && <CheckIcon className="size-3 text-[#03BFA5]" />}
               </span>
               <span className="flex-1 text-[14px]">중위소득 {item.percent}%</span>
-              {item.guide && <span className={`text-[13px] ${isSelected ? "text-white" : "text-[#03BFA5]"}`}>{item.guide}</span>}
+              {guide && <span className={`text-[13px] ${isSelected ? "text-white" : "text-[#03BFA5]"}`}>{guide}</span>}
             </label>
           );
         })}
