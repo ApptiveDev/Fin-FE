@@ -12,6 +12,7 @@ import ProductDetail from './pages/ProductDetail';
 import ProductRateCalculator from './pages/ProductRateCalculator';
 import Calendar from './pages/Calendar';
 import MyPage from './pages/MyPage';
+import VerifySuccess from './pages/VerifySuccess';
 import ScrollToTop from "./components/ScrollToTop";
 import { useAuth } from './context/AuthContext';
 
@@ -81,6 +82,7 @@ function App() {
           <Route path="/products/:productId/calculator" element={<ProductRateCalculator />} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/mypage" element={<MyPageRoute />} />
+          <Route path="/verify-success" element={<VerifySuccess />} />
 
           <Route path="/" element={<Introduce />} />
 
