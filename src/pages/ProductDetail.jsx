@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import client, { withAuth } from "../api/client";
 import {
   findProductViewById,
   getActiveRecommendationResult,
@@ -13,6 +12,8 @@ import applicationFallbackSearchIcon from "../assets/application-fallback/search
 import applicationFallbackInstitutionIcon from "../assets/application-fallback/institution.svg";
 import applicationFallbackCopyIcon from "../assets/application-fallback/copy.svg";
 import applicationFallbackLocationIcon from "../assets/application-fallback/location.svg";
+import { fetchProductDetail } from "../api/search";
+import { fetchFavoriteStatus, addFavorite, deleteFavorite } from "../api/favorites";
 
 function ArrowLeftIcon({ className = "" }) {
   return (
@@ -593,17 +594,17 @@ export default function ProductDetail() {
     (async () => {
       const request = getPersistedRecommendationRequest();
       try {
-        const res = await client.post(
-          `/search/products/${pendingShortTermItem.productId}/detail`,
+        const detail = await fetchProductDetail(
+          pendingShortTermItem.productId,
           {
             productPropertyId: pendingShortTermItem.productPropertyId ?? null,
             options: request?.options ?? [],
             detailedOptions: request?.detailedOptions ?? {},
           },
-          withAuth(accessToken),
+          accessToken,
         );
-        if (!cancelled && res.data) {
-          setLazyDetails((prev) => ({ ...prev, [productId]: res.data }));
+        if (!cancelled && detail) {
+          setLazyDetails((prev) => ({ ...prev, [productId]: detail }));
         }
       } catch (e) {
         console.error("상품 상세 정보를 불러오지 못했습니다:", e);
@@ -656,11 +657,8 @@ export default function ProductDetail() {
       }
 
       try {
-        const res = await client.get(
-          `/favorites/${product.productPropertyId}/status`,
-          withAuth(accessToken),
-        );
-        if (!cancelled) setIsFavorite(Boolean(res.data));
+        const favorited = await fetchFavoriteStatus(product.productPropertyId, accessToken);
+        if (!cancelled) setIsFavorite(Boolean(favorited));
       } catch (e) {
         console.error("찜 상태를 불러오지 못했습니다:", e);
       }
@@ -706,16 +704,9 @@ export default function ProductDetail() {
     setIsFavorite(nextIsFavorite);
     try {
       if (nextIsFavorite) {
-        await client.post(
-          "/favorites",
-          { productPropertyId: product.productPropertyId },
-          withAuth(accessToken),
-        );
+        await addFavorite(product.productPropertyId, accessToken);
       } else {
-        await client.delete(
-          `/favorites/${product.productPropertyId}`,
-          withAuth(accessToken),
-        );
+        await deleteFavorite(product.productPropertyId, accessToken);
       }
     } catch (e) {
       console.error("찜 처리에 실패했습니다:", e);

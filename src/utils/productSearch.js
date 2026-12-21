@@ -1,6 +1,6 @@
-import client, { withAuth } from "../api/client";
 import { clearRecommendationCache, persistRecommendation } from "./recommendationResult";
 import { clearProductListView } from "./productListView";
+import { fetchProductDetail, searchProducts } from "../api/search";
 
 function collectDetailTargets(result) {
   const candidates = [
@@ -21,16 +21,16 @@ async function fetchProductDetails(result, request, accessToken) {
 
   const detailResults = await Promise.allSettled(
     targets.map(async (target) => {
-      const response = await client.post(
-        `/search/products/${target.productId}/detail`,
+      const detail = await fetchProductDetail(
+        target.productId,
         {
           productPropertyId: target.productPropertyId ?? null,
           options: request.options,
           detailedOptions: request.detailedOptions,
         },
-        withAuth(accessToken),
+        accessToken,
       );
-      return response.data ?? null;
+      return detail ?? null;
     }),
   );
 
@@ -46,8 +46,7 @@ async function fetchProductDetails(result, request, accessToken) {
 export async function runProductSearch(request, accessToken, { preserveCache = false, selectedKeywords = null } = {}) {
   let result;
   try {
-    const res = await client.post("/search/products", request, withAuth(accessToken));
-    result = res.data;
+    result = await searchProducts(request, accessToken);
   } catch (e) {
     const errorBody = e?.response?.data;
     throw new Error(errorBody?.message || errorBody?.error || "상품 분석에 실패했습니다.");

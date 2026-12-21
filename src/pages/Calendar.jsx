@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import client, { withAuth } from "../api/client";
 import { fetchCalendar } from "../api/calendar";
 import { CALENDAR_REFERENCE_DATE, MATURITY_EVENT } from "../data/calendarEvents";
 import bellIcon from "../assets/calendar/ca794.svg";
@@ -27,6 +26,7 @@ import {
   getNotificationDates,
   getUpcomingNotifications,
 } from "../utils/calendarNotifications";
+import { fetchProfile } from "../api/profile";
 import "../components/CalendarAlertButton.css";
 import "./Calendar.css";
 
@@ -202,8 +202,8 @@ export default function Calendar() {
     }
     setConditionsActive(true);
     let cancelled = false;
-    client.get("/user/me/profile", withAuth(accessToken))
-      .then((response) => { if (!cancelled) setProfile(response.data); })
+    fetchProfile(accessToken)
+      .then((data) => { if (!cancelled) setProfile(data); })
       .catch(() => { if (!cancelled) setProfile(null); })
       .finally(() => { if (!cancelled) setProfileLoaded(true); });
     return () => { cancelled = true; };

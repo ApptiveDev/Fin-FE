@@ -1,9 +1,9 @@
-import client from '../api/client'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import logo from '../assets/logo.png'
 import { clearPersistedRecommendation } from '../utils/recommendationResult'
 import useGoToRecommend from '../hooks/UseGoToRecommend'
+import { logout } from '../api/auth'
 
 export default function Header() {
   return (
@@ -71,7 +71,7 @@ function UserButtons() {
 
   const handleLogout = async () => {
     try {
-      await client.post('/auth/logout', {})
+      await logout()
     } catch (e) {
       console.error(e)
     } finally {
