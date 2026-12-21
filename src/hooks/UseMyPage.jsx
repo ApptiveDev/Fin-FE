@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import client, { withAuth } from "../api/client";
 import { MOCK_PROFILE, MOCK_OPTION_CATEGORIES, MOCK_FAVORITES } from "../data/mypage";
 import { buildRecommendationRequestFromProfile, findCategoryByGroup, normalizeCategoryName } from "../utils/recommendationPayload";
+import { isMockMode } from "../utils/devMode";
 
 const TAG_GROUP_KEYS = ["savingPeriod", "status", "benefits", "bankRelation"];
 
@@ -11,10 +12,6 @@ export function splitTrailingParen(value) {
   const match = value.match(/^(.*?)(\([^)]*\))\s*$/);
   if (!match) return { main: value, caption: "" };
   return { main: match[1].trim(), caption: match[2] };
-}
-
-function isMockMode() {
-  return import.meta.env.DEV && new URLSearchParams(window.location.search).get("mock") === "true";
 }
 
 function buildOptionTagsByCategory(profile, categories) {

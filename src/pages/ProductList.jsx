@@ -20,6 +20,7 @@ import { goalKeyOfCategory, goalsFromProfile, profilePatchFromGoal } from "../ut
 import { buildProfileRequestBody } from "../hooks/UseMyPage";
 import { loadProductListView, saveProductListView } from "../utils/productListView";
 import { MOCK_LONG_TERM_RESULT, MOCK_SHORT_TERM_RESULT } from "../data/productList";
+import { isMockMode } from "../utils/devMode";
 
 const LONG_TERM_SECTIONS = [
   { name: "정부 청년 상품" },
@@ -49,10 +50,6 @@ const SHORT_TERM_GUIDANCE_TEXT = {
   [PARKING_TAB]: "파킹통장은 잔액 전체가 아니라 한도 금액까지만 최고금리가 붙는 경우가 많아요. 가입 전 최고금리의 적용한도를 꼭 확인하세요.",
   [DEPOSIT_TAB]: "세후 실수령액이란? 만기까지 넣었을 때 세금(이자소득세 15.4%)을 빼고 실제로 받는 금액이에요. 우대조건을 반영한 '내가 받을 금리'로 실수령액을 계산해요.",
 };
-
-function isMockMode() {
-  return import.meta.env.DEV && new URLSearchParams(window.location.search).get("mock") === "true";
-}
 
 export default function ProductList() {
   const { accessToken } = useAuth();
