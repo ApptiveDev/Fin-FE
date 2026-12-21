@@ -336,8 +336,8 @@ export default function ProductList() {
                 disabled={categorySwitching}
                 className={`rounded-[22px] px-8 py-3 text-[17px] font-semibold transition-colors disabled:cursor-wait ${
                   activeCategory === category
-                    ? "bg-[#03BFA5] text-white"
-                    : "text-[#8A8F99] hover:text-[#454545]"
+                    ? "bg-brand text-white"
+                    : "text-muted hover:text-ink"
                 }`}
               >
                 {CATEGORY_LABEL[category]}
@@ -346,13 +346,13 @@ export default function ProductList() {
           </div>
 
           {(categorySwitching || categorySwitchError) && (
-            <p className={`-mt-4 mb-6 text-[15px] ${categorySwitchError ? "text-[#E63200]" : "text-[#03BFA5]"}`}>
+            <p className={`-mt-4 mb-6 text-[15px] ${categorySwitchError ? "text-[#E63200]" : "text-brand"}`}>
               {categorySwitchError || "저장해 둔 목표로 추천 결과를 불러오는 중이에요..."}
             </p>
           )}
 
           {needsAmountForCategory && (
-            <div className="mb-4 flex items-center justify-between gap-3 rounded-[10px] border border-[#03BFA5] bg-[#F0FFFE] px-5 py-3">
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-[10px] border border-brand bg-[#F0FFFE] px-5 py-3">
               <span className="text-[15px] text-[#0C7C6E]">
                 {activeCategory === "SHORT_TERM"
                   ? "단기예치 희망액을 입력하면 이 대분류의 추천 결과를 볼 수 있어요."
@@ -368,7 +368,7 @@ export default function ProductList() {
                     navigate("/recommend", { state: { openForm: true } });
                   }
                 }}
-                className="shrink-0 rounded-full bg-[#03BFA5] px-4 py-1.5 text-[14px] font-medium text-white hover:bg-[#02A892]"
+                className="shrink-0 rounded-full bg-brand px-4 py-1.5 text-[14px] font-medium text-white hover:bg-[#02A892]"
               >
                 입력하러 가기
               </button>
@@ -384,21 +384,21 @@ export default function ProductList() {
                     onClick={() => handleShortTermTabClick(PARKING_TAB)}
                     className={`relative px-3 pb-1.5 flex items-center justify-center text-[17px] font-bold transition-colors ${
                       shortTermTab === PARKING_TAB
-                        ? "text-[#03BFA5]"
-                        : "text-[#8A8F99] hover:text-[#454545]"
+                        ? "text-brand"
+                        : "text-muted hover:text-ink"
                     }`}
                   >
                     파킹통장
                     {shortTermTab === PARKING_TAB && (
-                      <span className="absolute inset-x-0 bottom-[-1.5px] h-[3px] bg-[#03BFA5]" />
+                      <span className="absolute inset-x-0 bottom-[-1.5px] h-[3px] bg-brand" />
                     )}
                   </button>
                   <button
                     onClick={() => handleShortTermTabClick(DEPOSIT_TAB)}
                     className={`relative px-3 pb-1.5 flex items-center justify-center text-[17px] font-bold transition-colors ${
                       shortTermTab === DEPOSIT_TAB
-                        ? "text-[#03BFA5]"
-                        : "text-[#8A8F99] hover:text-[#454545]"
+                        ? "text-brand"
+                        : "text-muted hover:text-ink"
                     }`}
                   >
                     {!rateTabEnabled && (
@@ -409,7 +409,7 @@ export default function ProductList() {
                     )}
                     단기 예적금
                     {shortTermTab === DEPOSIT_TAB && (
-                      <span className="absolute inset-x-0 bottom-[-1.5px] h-[3px] bg-[#03BFA5]" />
+                      <span className="absolute inset-x-0 bottom-[-1.5px] h-[3px] bg-brand" />
                     )}
                   </button>
                 </>
@@ -419,15 +419,15 @@ export default function ProductList() {
                     onClick={() => handleTabClick(SUITABILITY_TAB)}
                     className={`relative px-3 pb-1.5 flex items-center justify-center text-[17px] font-bold transition-colors ${
                       effectiveActiveTab === SUITABILITY_TAB
-                        ? "text-[#03BFA5]"
-                        : "text-[#8A8F99] hover:text-[#454545]"
+                        ? "text-brand"
+                        : "text-muted hover:text-ink"
                     }`}
                   >
                     적합도순
                     {effectiveActiveTab === SUITABILITY_TAB && (
                       <>
                         <InfoIcon text={"선택하신 키워드(핵심 혜택 · 저축 기간 · 현재 신분 · 은행 거래)를\n기준으로 산정한 매칭 점수예요. 높을수록 당신의 선호도를 잘 반영해요."} />
-                        <span className="absolute inset-x-0 bottom-[-1.5px] h-[3px] bg-[#03BFA5]" />
+                        <span className="absolute inset-x-0 bottom-[-1.5px] h-[3px] bg-brand" />
                       </>
                     )}
                   </button>
@@ -435,8 +435,8 @@ export default function ProductList() {
                     onClick={() => handleTabClick(NET_RETURN_TAB)}
                     className={`relative px-3 pb-1.5 flex items-center justify-center text-[17px] font-bold transition-colors ${
                       effectiveActiveTab === NET_RETURN_TAB
-                        ? "text-[#03BFA5]"
-                        : "text-[#8A8F99] hover:text-[#454545]"
+                        ? "text-brand"
+                        : "text-muted hover:text-ink"
                     }`}
                   >
                     {!rateTabEnabled && (
@@ -449,7 +449,7 @@ export default function ProductList() {
                     {effectiveActiveTab === NET_RETURN_TAB && (
                       <>
                         <InfoIcon />
-                        <span className="absolute inset-x-0 bottom-[-1.5px] h-[3px] bg-[#03BFA5]" />
+                        <span className="absolute inset-x-0 bottom-[-1.5px] h-[3px] bg-brand" />
                       </>
                     )}
                   </button>
@@ -466,7 +466,7 @@ export default function ProductList() {
                   navigate("/recommend", { state: { openForm: true } });
                 }
               }}
-              className="flex items-center gap-1.5 px-4 py-1.5 mb-2 rounded-sm border-[2px] border-[#F1F3F4] bg-white text-[17px] text-[#454545] font-semibold hover:bg-gray-50 hover:shadow-sm whitespace-nowrap"
+              className="flex items-center gap-1.5 px-4 py-1.5 mb-2 rounded-sm border-[2px] border-[#F1F3F4] bg-white text-[17px] text-ink font-semibold hover:bg-gray-50 hover:shadow-sm whitespace-nowrap"
             >
               <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
               입력 정보 수정
@@ -479,7 +479,7 @@ export default function ProductList() {
             <div className="pt-6 pb-3 shrink-0 bg-white">
               <div className="flex gap-2">
                 {filters.map(filter => (
-                  <button key={filter.label} onClick={() => setActiveFilter(filter.label)} className={`flex items-center gap-1.5 px-3.5 py-1 rounded-full border text-[16px] font-medium transition-colors ${activeFilter === filter.label ? "border-[2px] border-[#03BFA5] text-[#03BFA5] bg-[#F0FFFE]" : "border-[2px] border-[#E0DFDF] text-[#454545] bg-white hover:bg-gray-50"}`}>
+                  <button key={filter.label} onClick={() => setActiveFilter(filter.label)} className={`flex items-center gap-1.5 px-3.5 py-1 rounded-full border text-[16px] font-medium transition-colors ${activeFilter === filter.label ? "border-[2px] border-brand text-brand bg-[#F0FFFE]" : "border-[2px] border-[#E0DFDF] text-ink bg-white hover:bg-gray-50"}`}>
                     {filter.label}
                   </button>
                 ))}
@@ -487,11 +487,11 @@ export default function ProductList() {
 
               {isShortTerm ? (
                 <>
-                  <h2 className="mt-8 text-[29px] font-bold text-[#03BFA5]">
+                  <h2 className="mt-8 text-[29px] font-bold text-brand">
                     {SHORT_TERM_SORT_LABEL[shortTermTab]}
                   </h2>
                   <div className="flex items-center gap-1.5 mt-4 mb-2 text-[15px] font-medium text-[#606060] text-[15px] font-bold">
-                    <div className="w-[16px] h-[16px] rounded-full bg-[#03BFA5] text-white flex items-center justify-center">i</div>
+                    <div className="w-[16px] h-[16px] rounded-full bg-brand text-white flex items-center justify-center">i</div>
                     <span>{SHORT_TERM_GUIDANCE_TEXT[shortTermTab]}</span>
                   </div>
                 </>
@@ -500,7 +500,7 @@ export default function ProductList() {
                 <div className="flex items-center gap-1.5 mt-6 text-[15px] font-medium text-[#606060] text-[15px] font-bold">
                   {rateTabEnabled ? (
                     <>
-                      <div className="w-[16px] h-[16px] rounded-full bg-[#03BFA5] text-white flex items-center justify-center">i</div>
+                      <div className="w-[16px] h-[16px] rounded-full bg-brand text-white flex items-center justify-center">i</div>
                       <span>
                         {recommendationCount === null
                           ? "입력 정보를 바탕으로 나에게 맞는 상품을 정렬했어요."
@@ -508,7 +508,7 @@ export default function ProductList() {
                       </span>
                     </>
                   ) : (
-                    <><div className="w-[16px] h-[16px] rounded-full bg-[#03BFA5] text-white flex items-center justify-center">i</div><span>{rateTabDisabledReason || (isLoggedIn ? "상세 정보를 입력하면 자격요건 필터링 결과와 내가 받을 수 있는 금리를 확인할 수 있어요." : "로그인하면 자격요건 필터링 결과와 내가 받을 수 있는 금리를 확인할 수 있어요.")}</span></>
+                    <><div className="w-[16px] h-[16px] rounded-full bg-brand text-white flex items-center justify-center">i</div><span>{rateTabDisabledReason || (isLoggedIn ? "상세 정보를 입력하면 자격요건 필터링 결과와 내가 받을 수 있는 금리를 확인할 수 있어요." : "로그인하면 자격요건 필터링 결과와 내가 받을 수 있는 금리를 확인할 수 있어요.")}</span></>
                   )}
                 </div>
               )}
@@ -601,11 +601,11 @@ export default function ProductList() {
                   return (
                     <section key={sec.name} className="mt-14 flex flex-col">
                       <div className="flex items-center gap-2">
-                        <h2 className="ml-1 shrink-0 text-[29px] font-bold text-[#03BFA5]">
+                        <h2 className="ml-1 shrink-0 text-[29px] font-bold text-brand">
                           {sec.name}
                         </h2>
                         {isNetReturnTab && (
-                          <span className="mt-0.5 rounded-md bg-[#F0FFFE] px-3 py-1 text-[18px] font-bold text-[#03BFA5] whitespace-nowrap">
+                          <span className="mt-0.5 rounded-md bg-[#F0FFFE] px-3 py-1 text-[18px] font-bold text-brand whitespace-nowrap">
                             {NET_RETURN_SORT_LABEL[sec.name]}
                           </span>
                         )}
@@ -671,26 +671,26 @@ export default function ProductList() {
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
             <div className="w-14 h-14 bg-[#F0FFFE] rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-7 h-7 text-[#03BFA5]" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+              <svg className="w-7 h-7 text-brand" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
             </div>
             {blockedModalReason === "profile" ? (
               <>
-                <p className="text-[22px] font-semibold text-[#03BFA5] mb-2">상세 정보 입력 후 이용할 수 있어요</p>
-                <p className="text-[13px] text-[#03BFA5] mb-9 leading-relaxed">나에게 맞는 실질 우대금리를<br/>상세 정보 입력 후 바로 확인해보세요.</p>
+                <p className="text-[22px] font-semibold text-brand mb-2">상세 정보 입력 후 이용할 수 있어요</p>
+                <p className="text-[13px] text-brand mb-9 leading-relaxed">나에게 맞는 실질 우대금리를<br/>상세 정보 입력 후 바로 확인해보세요.</p>
               </>
             ) : (
               <>
-                <p className="text-[22px] font-semibold text-[#03BFA5] mb-2">로그인 후 이용할 수 있어요</p>
-                <p className="text-[13px] text-[#03BFA5] mb-9 leading-relaxed">나에게 맞는 실질 우대금리를<br/>로그인 후 바로 확인해보세요.</p>
+                <p className="text-[22px] font-semibold text-brand mb-2">로그인 후 이용할 수 있어요</p>
+                <p className="text-[13px] text-brand mb-9 leading-relaxed">나에게 맞는 실질 우대금리를<br/>로그인 후 바로 확인해보세요.</p>
               </>
             )}
             <div className="flex flex-col gap-2.5 mb-2.5 text-left">
               {["소득·근속·주거래 은행 등 내 정보를 바탕으로 실질 금리를 계산해드려요.", "실제 충족 가능한 우대조건만 적용해 정확한 금리를 보여드려요.","단계2 정보 입력 후 더 정밀한 맞춤 추천이 활성화됩니다."].map((text, i) => (
-                <div key={i} className="flex items-start gap-3 border border-[#03BFA5] rounded-lg px-4 py-3 bg-[#F0FFFE]">
-                  <div className="mt-2.5 mr-0.5 w-4 h-4 rounded-sm bg-[#03BFA5] flex items-center justify-center shrink-0">
+                <div key={i} className="flex items-start gap-3 border border-brand rounded-lg px-4 py-3 bg-[#F0FFFE]">
+                  <div className="mt-2.5 mr-0.5 w-4 h-4 rounded-sm bg-brand flex items-center justify-center shrink-0">
                     <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
                   </div>
-                  <span className="text-[14px] text-[#454545] leading-snug">{text}</span>
+                  <span className="text-[14px] text-ink leading-snug">{text}</span>
                 </div>
               ))}
             </div>

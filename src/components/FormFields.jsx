@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-const baseInput ="border border-[#D9D9D9] rounded-[4px] px-3 text-[18px] text-[#454545] focus:outline-none focus:border-[#03BFA5]";
-const baseSelect = "border border-[#D9D9D9] rounded-[4px] px-3 text-[18px] text-[#454545] focus:outline-none focus:border-[#03BFA5]";
+const baseInput ="border border-[#D9D9D9] rounded-[4px] px-3 text-[18px] text-ink focus:outline-none focus:border-brand";
+const baseSelect = "border border-[#D9D9D9] rounded-[4px] px-3 text-[18px] text-ink focus:outline-none focus:border-brand";
 
 export function FormInput({ className = "", ...props }) {
   return <input className={`${baseInput} ${className}`} {...props} />;
@@ -74,8 +74,8 @@ export function DropdownSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`flex h-full w-full cursor-pointer items-center justify-between rounded-[4px] border bg-white px-3 text-left font-medium text-[#454545] focus:outline-none focus:border-[#03BFA5] ${textSize} ${
-          open ? "border-[#03BFA5]" : borderColor
+        className={`flex h-full w-full cursor-pointer items-center justify-between rounded-[4px] border bg-white px-3 text-left font-medium text-ink focus:outline-none focus:border-brand ${textSize} ${
+          open ? "border-brand" : borderColor
         }`}
       >
         <span>{selectedLabel || placeholder}</span>
@@ -97,8 +97,8 @@ export function DropdownSelect({
               onClick={() => choose(option.value)}
               className={`cursor-pointer px-3 py-2 ${textSize} ${
                 option.value === selected
-                  ? "bg-[#F0FFFE] font-semibold text-[#03BFA5]"
-                  : "text-[#454545] hover:bg-[#F7FFFE]"
+                  ? "bg-[#F0FFFE] font-semibold text-brand"
+                  : "text-ink hover:bg-[#F7FFFE]"
               }`}
             >
               {option.label}

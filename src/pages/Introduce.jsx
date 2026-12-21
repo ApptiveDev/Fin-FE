@@ -50,7 +50,7 @@ function IntroduceSection() {
   const ref = useScrollFadeIn();
 
   return (
-    <div ref={ref} className="w-full h-screen bg-linear-to-b from-[#EFFFFD] to-[#FFFFFF] flex flex-col items-center justify-center text-center px-6">
+    <div ref={ref} className="w-full h-screen bg-linear-to-b from-brand-tint to-[#FFFFFF] flex flex-col items-center justify-center text-center px-6">
       <h1
         data-fade="title"
         className="opacity-0 translate-y-6 transition-all duration-700 ease-out font-gmarket text-[45px] font-extrabold text-[#292929] mb-2 leading-tight tracking-tight"
@@ -59,7 +59,7 @@ function IntroduceSection() {
       </h1>
       <p
         data-fade="item"
-        className="opacity-0 translate-y-6 transition-all duration-700 ease-out font-gmarket text-[22px] font-medium text-[#03BFA5] leading-relaxed max-w-3xl"
+        className="opacity-0 translate-y-6 transition-all duration-700 ease-out font-gmarket text-[22px] font-medium text-brand leading-relaxed max-w-3xl"
       >
         30초 만에 원하는 금융상품을 찾는 청년 금융 소울메이트, y-Fin.
       </p>
@@ -161,10 +161,10 @@ function StepIntroSection() {
   return (
     <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-white py-[40px]">
       <div style={{ zoom: fit }}>
-      <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[50px] font-bold leading-[1.35] text-[#454545]`}>
-        단 <span className="text-[#03BFA5]">세 단계</span>로 나에게 맞는 저축상품을 바로 확인해요
+      <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[50px] font-bold leading-[1.35] text-ink`}>
+        단 <span className="text-brand">세 단계</span>로 나에게 맞는 저축상품을 바로 확인해요
       </h2>
-      <p data-fade="item" className={`${FADE} mt-[50px] text-center text-[22px] text-[#454545]`}>
+      <p data-fade="item" className={`${FADE} mt-[50px] text-center text-[22px] text-ink`}>
         간단한 정보 입력 후 자격요건 필터링을 거쳐 <b className="font-semibold">맞춤 리스트</b>를 제공받아요
       </p>
       <div className="relative mx-auto mt-[90px] flex w-[1424px] items-start gap-[52px]">
@@ -176,14 +176,14 @@ function StepIntroSection() {
           >
             <div className="flex flex-col gap-[12px]">
               <div className="flex items-center gap-[8px]">
-                <span className="rounded-full border border-[#03BFA5] px-[14px] py-[6px] text-[14px] font-semibold text-[#03BFA5]">{step.badge}</span>
+                <span className="rounded-full border border-brand px-[14px] py-[6px] text-[14px] font-semibold text-brand">{step.badge}</span>
                 {step.locked && <img src={lockStep} alt="" className="h-[14px] w-[12px]" />}
-                <span className="whitespace-nowrap text-[14px] font-medium text-[#8a8f99]">{step.label}</span>
+                <span className="whitespace-nowrap text-[14px] font-medium text-muted">{step.label}</span>
               </div>
               <p className="w-[376px] text-[24px] font-bold leading-[1.4] text-[#222]">
                 {step.title.map((line) => <span key={line} className="block">{line}</span>)}
               </p>
-              <p className="w-[376px] text-[16px] leading-[1.55] text-[#8a8f99]">
+              <p className="w-[376px] text-[16px] leading-[1.55] text-muted">
                 {step.desc.map((line) => <span key={line} className="block">{line}</span>)}
               </p>
             </div>
@@ -250,13 +250,13 @@ function CompareCard({ card }) {
   return (
     <div
       data-fade="item"
-      className={`${FADE} flex h-[401px] w-[590px] flex-col gap-[10px] overflow-hidden rounded-[20px] bg-white px-[24px] pb-[22px] pt-[20px] shadow-[0px_4px_20px_0px_#0000000f] ${card.locked ? 'border-[1.5px] border-[#03BFA5]' : 'border border-[#e6e8eb]'}`}
+      className={`${FADE} flex h-[401px] w-[590px] flex-col gap-[10px] overflow-hidden rounded-[20px] bg-white px-[24px] pb-[22px] pt-[20px] shadow-[0px_4px_20px_0px_#0000000f] ${card.locked ? 'border-[1.5px] border-brand' : 'border border-[#e6e8eb]'}`}
     >
       <div className="flex items-center gap-[8px]">
         {card.locked && <img src={lockCard} alt="" className="h-[16.333px] w-[14px]" />}
-        <h3 className="whitespace-nowrap text-[21px] font-bold text-[#03BFA5]">{card.title}</h3>
+        <h3 className="whitespace-nowrap text-[21px] font-bold text-brand">{card.title}</h3>
       </div>
-      <p className="w-[542px] text-[15px] leading-[1.5] text-[#8a8f99]">
+      <p className="w-[542px] text-[15px] leading-[1.5] text-muted">
         {card.desc.map((line) => <span key={line} className="block">{line}</span>)}
       </p>
       <div className="relative h-[266px] w-[542px] shrink-0 rounded-[12px] border border-[#e6e8eb] shadow-[0px_4px_16px_0px_#0000000f]">
@@ -275,12 +275,12 @@ function CompareSection() {
   return (
     <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-white py-[40px]">
       <div style={{ zoom: fit }}>
-      <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-[#454545]`}>
-        잠깐 둘 돈과 오래 모을 돈,<br /><span className="text-[#03BFA5]">비교하는 기준</span>부터 달라요
+      <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-ink`}>
+        잠깐 둘 돈과 오래 모을 돈,<br /><span className="text-brand">비교하는 기준</span>부터 달라요
       </h2>
       <div className="mx-auto mt-[24px] grid w-[1424px] grid-cols-[222px_590px_590px] gap-x-[22px] gap-y-[29px]">
         <div />
-        <p className="text-[17px] font-bold text-[#02a38d]">로그인 없이 바로</p>
+        <p className="text-[17px] font-bold text-brand-dark">로그인 없이 바로</p>
         <p className="flex items-center gap-[7px] text-[17px] font-bold text-[#3d3d3d]">
           <img src={lockHead} alt="" className="h-[15.167px] w-[13px]" />
           로그인하면 한 단계 더
@@ -289,8 +289,8 @@ function CompareSection() {
           <React.Fragment key={row.title}>
             <div className={`flex flex-col gap-[8px] ${row.headPadding}`}>
               <p className="whitespace-nowrap text-[28px] font-bold text-[#222]">{row.title}</p>
-              <p className="whitespace-nowrap text-[16px] font-semibold text-[#02a38d]">{row.period}</p>
-              <p className="w-[200px] text-[16px] leading-[1.5] text-[#8a8f99]">
+              <p className="whitespace-nowrap text-[16px] font-semibold text-brand-dark">{row.period}</p>
+              <p className="w-[200px] text-[16px] leading-[1.5] text-muted">
                 {row.desc.map((line) => <span key={line} className="block">{line}</span>)}
               </p>
             </div>
@@ -312,10 +312,10 @@ function CalendarSection() {
   return (
     <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-white py-[40px]">
       <div style={{ zoom: fit }}>
-      <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-[#454545]`}>
-        청년이라 받을 수 있는 금융 혜택,<br /><span className="text-[#03BFA5]">마감 지나고 알면</span> 아깝잖아요
+      <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-ink`}>
+        청년이라 받을 수 있는 금융 혜택,<br /><span className="text-brand">마감 지나고 알면</span> 아깝잖아요
       </h2>
-      <p data-fade="item" className={`${FADE} mt-[16px] text-center text-[22px] text-[#8a8f99]`}>
+      <p data-fade="item" className={`${FADE} mt-[16px] text-center text-[22px] text-muted`}>
         정부 청년 상품과 금융 지원 정책 일정을 <b className="font-semibold">Fin. 캘린더</b>에 모으고, 놓치기 전에 <b className="font-semibold">이메일</b>로 알려드려요
       </p>
       <div className="mx-auto mt-[48px] flex w-[1424px] items-start gap-[44px]">
@@ -337,24 +337,24 @@ function CalendarSection() {
         </div>
         <div data-fade="item" className={`${FADE} flex w-[480px] shrink-0 flex-col gap-[20px]`}>
           <div className="flex flex-col gap-[10px]">
-            <p className="text-[14px] font-semibold text-[#02a38d]">Fin. 캘린더</p>
+            <p className="text-[14px] font-semibold text-brand-dark">Fin. 캘린더</p>
             <p className="text-[24px] font-bold leading-[1.4] text-[#222]">신청할 수 있는 일정만 골라 보여줘요</p>
-            <p className="text-[17px] leading-[1.55] text-[#8a8f99]">
+            <p className="text-[17px] leading-[1.55] text-muted">
               <span className="block">시작 · 마감 · 만기 일정을 달력 한 장에 모았어요.</span>
               <span className="block">내 조건 맞춤을 켜면 내가 신청할 수 없는 일정은 숨겨요.</span>
             </p>
           </div>
           <div className="h-px w-[480px] bg-[#e6e8eb]" />
           <div className="flex flex-col gap-[10px]">
-            <p className="text-[14px] font-semibold text-[#02a38d]">이메일 알림</p>
+            <p className="text-[14px] font-semibold text-brand-dark">이메일 알림</p>
             <p className="text-[24px] font-bold leading-[1.4] text-[#222]">알림은 한 번만 켜두세요</p>
-            <p className="text-[17px] leading-[1.55] text-[#8a8f99]">
+            <p className="text-[17px] leading-[1.55] text-muted">
               <span className="block">챙기는 건 Y-Fin.이 할게요.</span>
               <span className="block">중요한 날 오전 9시에 이메일로 알려드려요.</span>
             </p>
             <div className="flex gap-[8px]">
               {ALERT_TIMING_PILLS.map((text) => (
-                <span key={text} className="whitespace-nowrap rounded-full border border-[#03BFA5] px-[14px] py-[6px] text-[14px] font-medium text-[#02a38d]">{text}</span>
+                <span key={text} className="whitespace-nowrap rounded-full border border-brand px-[14px] py-[6px] text-[14px] font-medium text-brand-dark">{text}</span>
               ))}
             </div>
             <div className="flex h-[300px] w-[480px] items-center justify-center gap-[20px] rounded-[12px] bg-[#f2f3f5] py-[16px]">
@@ -403,10 +403,10 @@ function MyPageSection() {
   const showSignupButton = isInitialized && !accessToken;
 
   return (
-    <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-linear-to-b from-white to-[#EFFFFD] py-[40px]">
+    <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-linear-to-b from-white to-brand-tint py-[40px]">
       <div style={{ zoom: fit }}>
-      <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-[#454545]`}>
-        찜한 상품부터 개인 정보까지,<br />내 저축은 <span className="text-[#03BFA5]">마이페이지</span> 한 곳에서 관리해요
+      <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-ink`}>
+        찜한 상품부터 개인 정보까지,<br />내 저축은 <span className="text-brand">마이페이지</span> 한 곳에서 관리해요
       </h2>
       <div className="mx-auto mt-[48px] flex w-[1424px] items-start gap-[52px]">
         {MYPAGE_CARDS.map((card) => (
@@ -416,9 +416,9 @@ function MyPageSection() {
             className={`${FADE} flex h-[486px] w-[440px] shrink-0 flex-col justify-between overflow-hidden rounded-[24px] border border-[#e6e8eb] bg-white p-[32px] shadow-[0px_4px_20px_0px_#0000000f]`}
           >
             <div className="flex h-[133px] flex-col gap-[12px]">
-              <p className="text-[14px] font-semibold text-[#02a38d]">{card.label}</p>
+              <p className="text-[14px] font-semibold text-brand-dark">{card.label}</p>
               <p className="w-[376px] text-[24px] font-bold leading-[1.4] text-[#222]">{card.title}</p>
-              <p className="w-[376px] text-[16px] leading-[1.55] text-[#8a8f99]">
+              <p className="w-[376px] text-[16px] leading-[1.55] text-muted">
                 {card.desc.map((line) => <span key={line} className="block">{line}</span>)}
               </p>
             </div>
@@ -428,7 +428,7 @@ function MyPageSection() {
       </div>
       <div
         data-fade="item"
-        className={`${FADE} mx-auto mt-[44px] flex w-[1424px] items-center justify-between rounded-[24px] bg-linear-to-r from-[#d8f7f1] to-[#effffd] py-[32px] pl-[56px] pr-[40px]`}
+        className={`${FADE} mx-auto mt-[44px] flex w-[1424px] items-center justify-between rounded-[24px] bg-linear-to-r from-[#d8f7f1] to-brand-tint py-[32px] pl-[56px] pr-[40px]`}
       >
         <div className="flex flex-col gap-[6px] whitespace-nowrap">
           <p className="font-gmarket text-[30px] font-bold text-[#222]">30초면 충분해요</p>
@@ -439,7 +439,7 @@ function MyPageSection() {
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="whitespace-nowrap rounded-full border-[1.5px] border-[#03BFA5] bg-white px-[28px] py-[17px] text-[18px] font-semibold text-[#02a38d]"
+              className="whitespace-nowrap rounded-full border-[1.5px] border-brand bg-white px-[28px] py-[17px] text-[18px] font-semibold text-brand-dark"
             >
               회원가입하고 실수령액까지 보기
             </button>
@@ -447,7 +447,7 @@ function MyPageSection() {
           <button
             type="button"
             onClick={goToRecommend}
-            className="flex items-center gap-[10px] whitespace-nowrap rounded-full bg-[#03BFA5] py-[18px] pl-[32px] pr-[28px] text-[20px] font-bold text-white"
+            className="flex items-center gap-[10px] whitespace-nowrap rounded-full bg-brand py-[18px] pl-[32px] pr-[28px] text-[20px] font-bold text-white"
           >
             내 조건 맞춤 추천 받기
             <img src={arrowCta} alt="" className="h-[12px] w-[14px]" />

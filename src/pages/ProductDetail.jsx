@@ -123,7 +123,7 @@ function DetailBadge({ tag }) {
 
 function SectionTitle({ icon, children, className = "" }) {
   return (
-    <div className={`flex h-[26px] items-center gap-[10px] text-[#454545] ${className}`}>
+    <div className={`flex h-[26px] items-center gap-[10px] text-ink ${className}`}>
       {icon}
       <h2 className="text-[24px] font-medium leading-[1.2]">{children}</h2>
     </div>
@@ -151,7 +151,7 @@ function ProductInfoCard({ product, cardRef }) {
             } ${index === rows.length - 1 ? "pb-0" : ""}`}
           >
             <dt className="font-normal text-[#6B6B6B]">{row.label}</dt>
-            <dd className={`text-[19px] font-medium ${row.highlight ? "text-[#03BFA5]" : "text-[#454545]"}`}>
+            <dd className={`text-[19px] font-medium ${row.highlight ? "text-brand" : "text-ink"}`}>
               {Array.isArray(row.value)
                 ? row.value.map((line) => <p key={line}>{line}</p>)
                 : row.value}
@@ -166,12 +166,12 @@ function ProductInfoCard({ product, cardRef }) {
 function RateTable({ product }) {
   return (
     <div className="w-full max-w-[736px] text-[18px] font-medium leading-[1.2]">
-      <div className="grid h-[50px] grid-cols-3 items-center rounded-t-[10px] border border-b-0 border-[#03BFA5] bg-[#F7FFFE] px-[22px] text-[#6B6B6B]">
+      <div className="grid h-[50px] grid-cols-3 items-center rounded-t-[10px] border border-b-0 border-brand bg-[#F7FFFE] px-[22px] text-[#6B6B6B]">
         <span>기간</span>
         <span className="text-center">기본금리</span>
         <span className="text-right">최고금리</span>
       </div>
-      <div className="grid h-[50px] grid-cols-3 items-center rounded-b-[10px] border border-[#03BFA5] px-[22px] text-[#454545]">
+      <div className="grid h-[50px] grid-cols-3 items-center rounded-b-[10px] border border-brand px-[22px] text-ink">
         <span>{product.rateTerm}</span>
         <span className="text-center">{product.baseRateDisplay}</span>
         <span className="text-right">{product.maxRateDisplay}</span>
@@ -186,7 +186,7 @@ function ConditionIcon({ status }) {
   const isMatched = status === "matched";
 
   return (
-    <span className={`flex size-[28px] shrink-0 items-center justify-center rounded-full ${isMatched ? "bg-[#03BFA5]" : "bg-[#D3455B]"}`}>
+    <span className={`flex size-[28px] shrink-0 items-center justify-center rounded-full ${isMatched ? "bg-brand" : "bg-[#D3455B]"}`}>
       {isMatched ? (
         <svg className="size-[18px] text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="m6 12 4 4 8-8" />
@@ -202,19 +202,19 @@ function ConditionIcon({ status }) {
 
 function RateConditionRow({ item }) {
   const statusClass = {
-    matched: "border-[#03BFA5] bg-[#F7FFFE]",
+    matched: "border-brand bg-[#F7FFFE]",
     missed: "border-[#D3455B] bg-[#FCF4F5]",
     neutral: "border-[#C6D3D3] bg-white",
   }[item.status];
 
-  const valueColor = item.status === "matched" ? "text-[#03BFA5]" : item.status === "missed" ? "text-[#D3455B]" : "text-[#454545]";
+  const valueColor = item.status === "matched" ? "text-brand" : item.status === "missed" ? "text-[#D3455B]" : "text-ink";
 
   return (
     <div className={`flex min-h-[65px] items-center rounded-[10px] border px-[20px] py-[14px] ${statusClass}`}>
       <div className="flex w-full items-center gap-[20px]">
         <ConditionIcon status={item.status} />
         <div className={`flex flex-1 items-center justify-between gap-[12px] text-[18px] leading-[1.3] ${item.status === "neutral" ? "pl-[10px]" : ""}`}>
-          <span className="font-medium text-[#454545]">{item.label}</span>
+          <span className="font-medium text-ink">{item.label}</span>
           <span className={`font-semibold ${valueColor}`}>{item.value}</span>
         </div>
       </div>
@@ -228,13 +228,13 @@ function RateInfoCard({ product }) {
       <div className="flex w-full max-w-[736px] flex-col gap-[24px]">
         <RateTable product={product} />
         {product.rateConditions.length > 0 && <div className="flex w-full max-w-[710px] flex-col gap-[16px]">
-          <SectionTitle icon={<StarIcon className="size-[23px] text-[#03BFA5]" />}>우대금리 조건</SectionTitle>
+          <SectionTitle icon={<StarIcon className="size-[23px] text-brand" />}>우대금리 조건</SectionTitle>
           <div className="flex w-full max-w-[736px] flex-col gap-[7px]">
             {product.rateConditions.map((item) => (
               <RateConditionRow key={`${item.label}-${item.value}`} item={item} />
             ))}
             {product.rateConditions.length === 0 && (
-              <div className="rounded-[10px] bg-[#F7FFFE] px-[20px] py-[16px] text-[17px] font-normal leading-[1.5] text-[#454545]">
+              <div className="rounded-[10px] bg-[#F7FFFE] px-[20px] py-[16px] text-[17px] font-normal leading-[1.5] text-ink">
                 <p className="font-medium">조건별로 구분된 우대금리는 공시되지 않았어요.</p>
                 {product.rateConditionSummary && (
                   <p className="mt-2 text-[16px] text-[#606060]">참고: {product.rateConditionSummary}</p>
@@ -250,9 +250,9 @@ function RateInfoCard({ product }) {
 
 function NoticeBox({ children }) {
   return (
-    <div className="flex min-h-[72px] w-full max-w-[700px] items-center justify-center rounded-[10px] border border-[#03BFA5] bg-[#F7FFFE] px-[24px] py-[16px] text-[#454545]">
+    <div className="flex min-h-[72px] w-full max-w-[700px] items-center justify-center rounded-[10px] border border-brand bg-[#F7FFFE] px-[24px] py-[16px] text-ink">
       <div className="flex max-w-[645px] items-start gap-[11px]">
-        <InfoCircleIcon className="mt-[1px] size-[20px] shrink-0 text-[#03BFA5]" />
+        <InfoCircleIcon className="mt-[1px] size-[20px] shrink-0 text-brand" />
         <p className="text-[18px] font-normal leading-[1.3]">{children}</p>
       </div>
     </div>
@@ -268,16 +268,16 @@ function BankRateSummary({ product, isLoggedIn }) {
     <div className="flex h-[238px] w-full max-w-[620px] flex-col items-center justify-center rounded-[10px] border border-[#D5D5D5] px-6 py-8 lg:px-[28px] lg:py-[32px]">
       <div className="grid w-full grid-cols-1 items-center justify-items-center gap-7 md:grid-cols-[1fr_1px_1fr] md:gap-0">
         <div className="w-fit max-w-full text-left">
-          <p className="whitespace-nowrap text-[21px] font-medium leading-[1.2] text-[#454545]">기본 금리</p>
-          <p className="mt-[8px] whitespace-nowrap text-[42px] font-bold leading-[1.2] text-[#454545]">{baseRate}</p>
+          <p className="whitespace-nowrap text-[21px] font-medium leading-[1.2] text-ink">기본 금리</p>
+          <p className="mt-[8px] whitespace-nowrap text-[42px] font-bold leading-[1.2] text-ink">{baseRate}</p>
         </div>
         <div className="hidden h-[121px] w-px bg-[#D5D5D5] md:block" />
         <div className="w-fit max-w-full text-left">
-          <p className="whitespace-nowrap text-[21px] font-medium leading-[1.2] text-[#454545]">최고 금리</p>
-          <p className="mt-[8px] whitespace-nowrap text-[42px] font-bold leading-[1.2] text-[#03BFA5]">{maxRate}</p>
+          <p className="whitespace-nowrap text-[21px] font-medium leading-[1.2] text-ink">최고 금리</p>
+          <p className="mt-[8px] whitespace-nowrap text-[42px] font-bold leading-[1.2] text-brand">{maxRate}</p>
         </div>
       </div>
-      <div className="mt-[16px] flex h-[44px] w-full max-w-[461px] items-center justify-center gap-[22px] rounded-full border border-[#03BFA5] bg-[#EFFFFD] px-[26px] leading-[1.2] text-[#03BFA5]">
+      <div className="mt-[16px] flex h-[44px] w-full max-w-[461px] items-center justify-center gap-[22px] rounded-full border border-brand bg-brand-tint px-[26px] leading-[1.2] text-brand">
         {product.ratePill ? (
           <>
             <span className="whitespace-nowrap text-center text-[16px] font-normal">{product.ratePill.label}</span>
@@ -306,13 +306,13 @@ function ContributionSummary({ product }) {
     <div className="flex h-[238px] w-full max-w-[620px] flex-col items-center justify-center rounded-[10px] border border-[#D5D5D5] px-6 py-8 lg:px-[28px] lg:py-[32px]">
       <div className="grid w-full grid-cols-1 items-center justify-items-center gap-7 md:grid-cols-[1fr_1px_1fr] md:gap-0">
         <div className="w-fit max-w-full text-left">
-          <p className="whitespace-nowrap text-[21px] font-medium leading-[1.2] text-[#454545]">기여금 환산 수익률</p>
-          <p className="mt-[8px] whitespace-nowrap text-[42px] font-bold leading-[1.2] text-[#454545]">{product.contributionRate}</p>
+          <p className="whitespace-nowrap text-[21px] font-medium leading-[1.2] text-ink">기여금 환산 수익률</p>
+          <p className="mt-[8px] whitespace-nowrap text-[42px] font-bold leading-[1.2] text-ink">{product.contributionRate}</p>
         </div>
         <div className="hidden h-[121px] w-px bg-[#D5D5D5] md:block" />
         <div className="w-fit max-w-full text-left">
-          <p className="whitespace-nowrap text-[21px] font-medium leading-[1.2] text-[#454545]">예상 만기 기여금 총액</p>
-          <p className="mt-[8px] whitespace-nowrap text-[42px] font-bold leading-[1.2] text-[#03BFA5]">{product.maturityContribution}</p>
+          <p className="whitespace-nowrap text-[21px] font-medium leading-[1.2] text-ink">예상 만기 기여금 총액</p>
+          <p className="mt-[8px] whitespace-nowrap text-[42px] font-bold leading-[1.2] text-brand">{product.maturityContribution}</p>
         </div>
       </div>
       <p className="mt-[16px] w-full text-center text-[18px] font-medium leading-[1.3] text-[#606060]">{product.contributionCaption}</p>
@@ -373,7 +373,7 @@ function ApplicationFallbackModal({ product, onClose, onOpenInstitutionPage }) {
               <p className="text-[17px] font-medium text-[#6F7975]">상품명</p>
               <p className="mt-[10px] text-[22px] font-semibold leading-[1.22] text-[#373737]">{product.title}</p>
             </div>
-            <button type="button" onClick={handleCopy} className="flex h-[39px] shrink-0 cursor-pointer items-center gap-1 rounded-[9px] border border-[#D0DDDC] bg-white px-[11px] text-[18px] font-medium text-[#03BFA5]">
+            <button type="button" onClick={handleCopy} className="flex h-[39px] shrink-0 cursor-pointer items-center gap-1 rounded-[9px] border border-[#D0DDDC] bg-white px-[11px] text-[18px] font-medium text-brand">
               {isCopied ? (
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[22px]" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path strokeLinecap="round" strokeLinejoin="round" d="m5 12 4.2 4.2L19 6.5" />
@@ -388,11 +388,11 @@ function ApplicationFallbackModal({ product, onClose, onOpenInstitutionPage }) {
           </div>
         </div>
 
-        <button type="button" onClick={onOpenInstitutionPage} className="mt-5 flex h-[64px] w-full cursor-pointer items-center justify-center gap-5 rounded-[10px] bg-[#03BFA5] text-[22px] font-semibold text-white">
+        <button type="button" onClick={onOpenInstitutionPage} className="mt-5 flex h-[64px] w-full cursor-pointer items-center justify-center gap-5 rounded-[10px] bg-brand text-[22px] font-semibold text-white">
           <img src={applicationFallbackSearchIcon} alt="" className="size-[26px]" />
           {channelLabel}
         </button>
-        <button type="button" onClick={onClose} className="mt-[18px] cursor-pointer text-[20px] font-medium text-[#454545]/70">닫기</button>
+        <button type="button" onClick={onClose} className="mt-[18px] cursor-pointer text-[20px] font-medium text-ink/70">닫기</button>
         <div className="mt-[36px] border-t border-[#D9D9D9] pt-[21px] text-[17px] leading-[1.3] text-[#9A9A9A]">
           <p>Y-Fin은 해당 상품의 판매·중개 주체가 아니며,</p>
           <p>신청은 기관 공식 페이지에서 진행됩니다.</p>
@@ -412,14 +412,14 @@ function LoginRequiredModal({ onClose, onLogin }) {
         className="w-full max-w-[420px] rounded-[20px] bg-white px-8 py-10 text-center shadow-2xl"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#EFFFFD] text-[#03BFA5]">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand-tint text-brand">
           <HeartIcon className="size-7" />
         </div>
-        <h2 id="login-required-title" className="mt-5 text-[22px] font-semibold text-[#454545]">로그인 후 찜할 수 있어요</h2>
+        <h2 id="login-required-title" className="mt-5 text-[22px] font-semibold text-ink">로그인 후 찜할 수 있어요</h2>
         <p className="mt-3 text-[16px] leading-[1.5] text-[#6B7571]">로그인하면 관심 있는 상품을<br />마이페이지에 저장할 수 있어요.</p>
         <div className="mt-7 grid grid-cols-2 gap-3">
-          <button type="button" onClick={onClose} className="h-12 cursor-pointer rounded-[10px] border border-[#D5D5D5] text-[16px] font-semibold text-[#454545]">닫기</button>
-          <button type="button" onClick={onLogin} className="h-12 cursor-pointer rounded-[10px] bg-[#03BFA5] text-[16px] font-semibold text-white">로그인</button>
+          <button type="button" onClick={onClose} className="h-12 cursor-pointer rounded-[10px] border border-[#D5D5D5] text-[16px] font-semibold text-ink">닫기</button>
+          <button type="button" onClick={onLogin} className="h-12 cursor-pointer rounded-[10px] bg-brand text-[16px] font-semibold text-white">로그인</button>
         </div>
       </section>
     </div>
@@ -430,8 +430,8 @@ function RightPanel({ product, onEditRate, onApply, onFavorite, isLoggedIn, isFa
   const applicationBadgeVariant = getProductApplicationBadgeVariant(product);
   const isBankProduct = applicationBadgeVariant === "bank";
   const applicationBadgeClass = applicationBadgeVariant === "bank"
-    ? "bg-[#F4F5F6] text-[#454545]"
-    : "bg-[#F7FFFE] text-[#03BFA5]";
+    ? "bg-[#F4F5F6] text-ink"
+    : "bg-[#F7FFFE] text-brand";
 
   return (
     <aside
@@ -445,7 +445,7 @@ function RightPanel({ product, onEditRate, onApply, onFavorite, isLoggedIn, isFa
           <button
             type="button"
             onClick={onApply}
-            className="flex h-[64px] cursor-pointer items-center justify-center gap-[14px] rounded-[10px] border border-[#03BFA5] bg-[#03BFA5] text-[22px] font-medium leading-[1.2] text-white transition-colors hover:bg-[#02A892]"
+            className="flex h-[64px] cursor-pointer items-center justify-center gap-[14px] rounded-[10px] border border-brand bg-brand text-[22px] font-medium leading-[1.2] text-white transition-colors hover:bg-[#02A892]"
           >
             <ExternalLinkIcon className="size-[30px]" />
             신청하러 가기
@@ -457,8 +457,8 @@ function RightPanel({ product, onEditRate, onApply, onFavorite, isLoggedIn, isFa
             aria-pressed={isFavorite}
             className={`flex h-[64px] cursor-pointer items-center justify-center rounded-[10px] border-2 transition-colors ${
               isFavorite
-                ? "border-[#03BFA5] bg-[#EFFFFD] text-[#03BFA5]"
-                : "border-[#D4D4D4] text-[#D4D4D4] hover:border-[#03BFA5] hover:text-[#03BFA5]"
+                ? "border-brand bg-brand-tint text-brand"
+                : "border-[#D4D4D4] text-[#D4D4D4] hover:border-brand hover:text-brand"
             }`}
           >
             <HeartIcon className="size-[30px]" />
@@ -468,7 +468,7 @@ function RightPanel({ product, onEditRate, onApply, onFavorite, isLoggedIn, isFa
           <button
             type="button"
             onClick={onEditRate}
-            className="mt-[10px] flex h-[64px] w-full cursor-pointer items-center justify-center gap-[12px] rounded-[10px] border-2 border-[#03BFA5] bg-white text-[22px] font-medium leading-[1.2] text-[#03BFA5] transition-colors hover:bg-[#F7FFFE]"
+            className="mt-[10px] flex h-[64px] w-full cursor-pointer items-center justify-center gap-[12px] rounded-[10px] border-2 border-brand bg-white text-[22px] font-medium leading-[1.2] text-brand transition-colors hover:bg-[#F7FFFE]"
           >
             <CalculatorIcon className="size-[30px]" />
             수익률 계산기
@@ -477,11 +477,11 @@ function RightPanel({ product, onEditRate, onApply, onFavorite, isLoggedIn, isFa
 
         {!isBankProduct && (
           <div className="mt-[24px] flex flex-col">
-            <div className="flex items-center gap-[8px] text-[#454545]">
+            <div className="flex items-center gap-[8px] text-ink">
               <CalendarIcon className="size-[23px]" />
               <h2 className="text-[20px] font-medium leading-[1.2]">모집 기간</h2>
             </div>
-            <div className="mt-[12px] flex h-[64px] items-center justify-center rounded-[10px] border-2 border-[#03BFA5] bg-[#F7FFFE] px-[24px] text-center text-[22px] font-medium leading-[1.2] text-[#03BFA5]">
+            <div className="mt-[12px] flex h-[64px] items-center justify-center rounded-[10px] border-2 border-brand bg-[#F7FFFE] px-[24px] text-center text-[22px] font-medium leading-[1.2] text-brand">
               {product.recruitPeriod}
             </div>
           </div>
@@ -511,7 +511,7 @@ function ProductHeader({ product }) {
 
       <div className="flex flex-col gap-[15px]">
         <h1 className="text-[34px] font-bold leading-[1.2] text-[#373737]">{product.detailTitle}</h1>
-        <div className="flex flex-wrap items-center gap-[14px] text-[19px] font-medium leading-[1.2] text-[#454545]">
+        <div className="flex flex-wrap items-center gap-[14px] text-[19px] font-medium leading-[1.2] text-ink">
           <span className="flex items-center gap-[5px]">
             <BuildingIcon className="h-[18px] w-[16px]" />
             {product.metaInstitution}
@@ -536,7 +536,7 @@ function LeftPanel({ product, onBack, panelRef, productInfoRef }) {
       <button
         type="button"
         onClick={onBack}
-        className="flex w-fit cursor-pointer items-center gap-[8px] text-[20px] font-medium leading-[1.2] text-[#454545] transition-colors hover:text-[#03BFA5]"
+        className="flex w-fit cursor-pointer items-center gap-[8px] text-[20px] font-medium leading-[1.2] text-ink transition-colors hover:text-brand"
       >
         <ArrowLeftIcon className="size-[24px]" />
         상품 리스트로 돌아가기
@@ -546,13 +546,13 @@ function LeftPanel({ product, onBack, panelRef, productInfoRef }) {
         <ProductHeader product={product} />
 
         <section className="flex flex-col gap-[20px]">
-          <SectionTitle icon={<InfoCircleIcon className="size-[22px] text-[#03BFA5]" />}>상품 안내</SectionTitle>
+          <SectionTitle icon={<InfoCircleIcon className="size-[22px] text-brand" />}>상품 안내</SectionTitle>
           <ProductInfoCard product={product} cardRef={productInfoRef} />
         </section>
 
         <section className="flex flex-col gap-[10px]">
           <div className="flex flex-col gap-[20px]">
-            <SectionTitle icon={<span className="text-[26px] font-semibold leading-none text-[#03BFA5]">%</span>}>금리 안내</SectionTitle>
+            <SectionTitle icon={<span className="text-[26px] font-semibold leading-none text-brand">%</span>}>금리 안내</SectionTitle>
             <RateInfoCard product={product} />
           </div>
           <NoticeBox>{product.rateNotice}</NoticeBox>
@@ -673,12 +673,12 @@ export default function ProductDetail() {
 
   if (!product) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-white text-[#454545]">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-white text-ink">
         <p className="text-[22px] font-medium">상품 정보를 찾을 수 없어요.</p>
         <button
           type="button"
           onClick={() => navigate("/products")}
-          className="cursor-pointer rounded-[10px] border-2 border-[#03BFA5] px-6 py-3 text-[18px] font-medium text-[#03BFA5]"
+          className="cursor-pointer rounded-[10px] border-2 border-brand px-6 py-3 text-[18px] font-medium text-brand"
         >
           상품 리스트로 돌아가기
         </button>
@@ -715,7 +715,7 @@ export default function ProductDetail() {
   };
 
   return (
-    <main className="min-h-screen bg-white pb-[80px] font-pretendard text-[#454545]">
+    <main className="min-h-screen bg-white pb-[80px] font-pretendard text-ink">
       <div className="mx-auto mt-[13px] w-full max-w-[1320px] rounded-[3px] border border-[#D5D5D5] px-5 pb-[48px] pt-[32px] lg:px-[42px]">
         <div className="mx-auto grid w-full max-w-[1236px] gap-[24px] min-[1100px]:grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)]">
           <LeftPanel
