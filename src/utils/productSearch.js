@@ -1,6 +1,9 @@
 import { clearRecommendationCache, persistRecommendation } from "./recommendationResult";
 import { clearProductListView } from "./productListView";
-import { fetchProductDetail, searchProducts } from "../api/search";
+import { fetchProductDetail, fetchProductDetailsBatch, searchProducts } from "../api/search";
+
+// 서버가 한 번에 받는 최대 개수
+const DETAIL_BATCH_LIMIT = 200;
 
 function collectDetailTargets(result) {
   const candidates = [
@@ -16,9 +19,14 @@ function collectDetailTargets(result) {
   return [...new Map(candidates.map((item) => [String(item.productId), item])).values()];
 }
 
-async function fetchProductDetails(result, request, accessToken) {
-  const targets = collectDetailTargets(result);
+function chunk(list, size) {
+  const chunks = [];
+  for (let i = 0; i < list.length; i += size) chunks.push(list.slice(i, i + size));
+  return chunks;
+}
 
+// 상품마다 상세를 따로 부르는 예전 방식. 한 번에 받는 API가 실패했을 때만 대신 쓴다.
+async function fetchProductDetailsOneByOne(targets, request, accessToken) {
   const detailResults = await Promise.allSettled(
     targets.map(async (target) => {
       const detail = await fetchProductDetail(
@@ -39,6 +47,35 @@ async function fetchProductDetails(result, request, accessToken) {
       ? [detailResult.value]
       : [],
   );
+}
+
+// 검색 결과 카드에 필요한 상품 상세를 모은다. 한 번에 받는 API로 요청 수를 줄이고(검색 한 번에 수십~백 번 → 한 번),
+// 실패하면 상품별로 따로 받는 방식으로 되돌아간다.
+async function fetchProductDetails(result, request, accessToken) {
+  const targets = collectDetailTargets(result);
+  if (targets.length === 0) return [];
+
+  try {
+    const batches = await Promise.all(
+      chunk(targets, DETAIL_BATCH_LIMIT).map((part) =>
+        fetchProductDetailsBatch(
+          {
+            items: part.map((target) => ({
+              productId: target.productId,
+              productPropertyId: target.productPropertyId ?? null,
+            })),
+            options: request.options,
+            detailedOptions: request.detailedOptions,
+          },
+          accessToken,
+        ),
+      ),
+    );
+    return batches.flatMap((details) => (Array.isArray(details) ? details.filter(Boolean) : []));
+  } catch (e) {
+    console.error("상품 상세를 한 번에 불러오지 못해 하나씩 불러와요:", e);
+    return fetchProductDetailsOneByOne(targets, request, accessToken);
+  }
 }
 
 // preserveCache: 대분류 토글로 반대 대분류만 추가 조회할 때 true. 입력값이 바뀌는 일반 검색은
