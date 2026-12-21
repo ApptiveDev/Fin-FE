@@ -53,7 +53,7 @@ function parseBirthdate(birthdate) {
   return { year, month: Number(month), day: Number(day) };
 }
 
-function ModalShell({
+export function ModalShell({
   title,
   required,
   requiredText = true,
@@ -63,6 +63,7 @@ function ModalShell({
   onSave,
   saveDisabled,
   saveLabel = "저장",
+  danger = false,
   wide = false,
   titleSize = 24,
   contentTopGap = "mt-4",
@@ -114,7 +115,7 @@ function ModalShell({
             type="button"
             onClick={onSave}
             disabled={saveDisabled}
-            className={`rounded-full bg-[#03BFA5] ${buttonPadding} ${buttonTextSize} font-medium text-white transition-colors hover:bg-[#02A892] disabled:cursor-not-allowed disabled:bg-[#BFEAE3]`}
+            className={`rounded-full ${danger ? "bg-[#D3455B] hover:bg-[#BA3A4E]" : "bg-[#03BFA5] hover:bg-[#02A892]"} ${buttonPadding} ${buttonTextSize} font-medium text-white transition-colors disabled:cursor-not-allowed ${danger ? "disabled:bg-[#EBBFC6]" : "disabled:bg-[#BFEAE3]"}`}
           >
             {saveLabel}
           </button>

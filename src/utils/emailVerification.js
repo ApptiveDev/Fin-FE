@@ -19,6 +19,15 @@ function save(value) {
   return value;
 }
 
+// 탈퇴처럼 이 브라우저의 계정 정보를 모두 지울 때 쓴다.
+export function clearEmailVerification() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // 지우지 못해도 탈퇴 흐름은 계속 진행한다.
+  }
+}
+
 export function markEmailPending(email) {
   return save({ ...loadEmailVerification(), pendingEmail: email });
 }

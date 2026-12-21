@@ -1,4 +1,5 @@
 import JoinedProducts from "../components/JoinedProducts";
+import AccountSection from "../components/AccountSection";
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import useMyPage, { findCategoryOptions } from "../hooks/UseMyPage";
@@ -920,16 +921,19 @@ export default function MyPage() {
               onDetails={(program) => program.tier === 2 ? window.open("https://www.youthcenter.go.kr", "_blank", "noopener,noreferrer") : navigate(program.productId != null ? `/products/${program.productId}` : "/recommend")}
             />
           ) : (
-            <InfoTab
-              profile={profile}
-              categories={categories}
-              optionTags={optionTagsByCategory}
-              savingsGoals={savingsGoals}
-              onEditField={setEditingField}
-              onResubmit={handleResubmit}
-              resubmitting={resubmitting}
-              resubmitError={resubmitError}
-            />
+            <>
+              <InfoTab
+                profile={profile}
+                categories={categories}
+                optionTags={optionTagsByCategory}
+                savingsGoals={savingsGoals}
+                onEditField={setEditingField}
+                onResubmit={handleResubmit}
+                resubmitting={resubmitting}
+                resubmitError={resubmitError}
+              />
+              {!isMockMode() && <AccountSection />}
+            </>
           )}
         </main>
       </div>
