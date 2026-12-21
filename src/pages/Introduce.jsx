@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import useScrollFadeIn from '../hooks/UseScrollFadeIn';
 import usePageScale from '../hooks/UsePageScale';
 import PhoneAnimation from '../components/phone_motion';
@@ -395,6 +396,9 @@ function MyPageSection() {
   const ref = useScrollFadeIn();
   const fit = useFitScale(850);
   const navigate = useNavigate();
+  const { accessToken, isInitialized } = useAuth();
+  // 이미 로그인한 사람에게는 회원가입 버튼이 의미가 없다. 로그인 여부가 확정되기 전에는 깜빡이지 않게 숨긴다.
+  const showSignupButton = isInitialized && !accessToken;
 
   return (
     <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-linear-to-b from-white to-[#EFFFFD] py-[40px]">
@@ -429,13 +433,15 @@ function MyPageSection() {
           <p className="text-[18px] text-[#3d3d3d]">로그인 없이 지금 바로, 나에게 맞는 저축상품을 확인해보세요</p>
         </div>
         <div className="flex items-center gap-[12px]">
-          <button
-            type="button"
-            onClick={() => navigate('/login')}
-            className="whitespace-nowrap rounded-full border-[1.5px] border-[#03BFA5] bg-white px-[28px] py-[17px] text-[18px] font-semibold text-[#02a38d]"
-          >
-            회원가입하고 실수령액까지 보기
-          </button>
+          {showSignupButton && (
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="whitespace-nowrap rounded-full border-[1.5px] border-[#03BFA5] bg-white px-[28px] py-[17px] text-[18px] font-semibold text-[#02a38d]"
+            >
+              회원가입하고 실수령액까지 보기
+            </button>
+          )}
           <button
             type="button"
             onClick={() => navigate('/recommend')}
