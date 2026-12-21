@@ -13,6 +13,7 @@ import ProductRateCalculator from './pages/ProductRateCalculator';
 import Calendar from './pages/Calendar';
 import MyPage from './pages/MyPage';
 import VerifySuccess from './pages/VerifySuccess';
+import NotFound from './pages/NotFound';
 import ScrollToTop from "./components/ScrollToTop";
 import { useAuth } from './context/AuthContext';
 
@@ -91,6 +92,8 @@ function App() {
               <Agreement />
             </div>
           } />
+
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </AuthGate>
       <Footer />
