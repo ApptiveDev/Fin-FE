@@ -20,6 +20,6 @@ export default function InfoIcon({ text }) {
           </span>
         </div>
         )}
-    </div>
+치    </div>
   );
 }

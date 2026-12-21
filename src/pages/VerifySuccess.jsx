@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import client, { withAuth } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { markEmailVerified } from "../utils/emailVerification";
+import { fetchMyAccount } from "../api/account";
 
 // 인증 메일의 링크(GET /notifications/email/verify)가 성공하면 서버가 이 페이지로 302 이동시킨다.
 // 인증이 끝나면 회원 이메일이 인증한 주소로 바뀌므로, 로그인 상태라면 /user/me로 바뀐 이메일을 보여준다.
@@ -14,10 +14,10 @@ export default function VerifySuccess() {
   useEffect(() => {
     if (!isInitialized || !accessToken) return undefined;
     let cancelled = false;
-    client.get("/user/me", withAuth(accessToken))
-      .then((response) => {
+    fetchMyAccount(accessToken)
+      .then((account) => {
         if (cancelled) return;
-        const verifiedEmail = response.data.email || "";
+        const verifiedEmail = account.email || "";
         setEmail(verifiedEmail);
         // 서버에 인증 여부 조회 API가 없어, 이 브라우저에서 인증된 이메일을 기억해 둔다.
         if (verifiedEmail) markEmailVerified(verifiedEmail);

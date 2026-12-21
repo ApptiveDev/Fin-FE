@@ -1,6 +1,8 @@
 // AuthContext.jsx
 import { createContext, useContext, useState, useEffect } from "react";
-import client, { withAuth, registerAuthHandlers } from "../api/client";
+import { registerAuthHandlers } from "../api/client";
+import { refreshAccessToken } from "../api/auth";
+import { fetchMyAccount } from "../api/account";
 
 const AuthContext = createContext(null);
 
@@ -18,8 +20,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    client.post('/auth/refresh', {})
-      .then(res => setAccessToken(res.data.data))
+    refreshAccessToken()
+      .then(token => setAccessToken(token))
       .catch(() => {})
       .finally(() => setIsInitialized(true));
   }, []);
@@ -37,8 +39,8 @@ export function AuthProvider({ children }) {
       }
 
       try {
-        const res = await client.get('/user/me', withAuth(accessToken));
-        if (!cancelled) setFetchedRole(res.data.userRole);
+        const account = await fetchMyAccount(accessToken);
+        if (!cancelled) setFetchedRole(account.userRole);
       } catch {
         if (!cancelled) setFetchedRole(null);
       } finally {

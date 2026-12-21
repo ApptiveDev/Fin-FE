@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import client, { withAuth } from '../api/client';
 import AgreementItem from '../components/AgreementItem';
 import ContentModal from '../components/ContentModal';
+import { fetchTerms, saveTermAgreements } from '../api/terms';
 
 function Agreement() {
   const { accessToken, setUserRole } = useAuth();
@@ -21,10 +21,9 @@ function Agreement() {
 
   useEffect(() => {
     if (!accessToken) return;
-    const fetchTerms = async () => {
+    const loadTerms = async () => {
       try {
-        const res = await client.get("/term", withAuth(accessToken));
-        const data = res.data;
+        const data = await fetchTerms(accessToken);
         setTerms(data);
         const initialChecks = { age: false };
         data.forEach(t => { initialChecks[t.code] = false; });
@@ -33,7 +32,7 @@ function Agreement() {
         console.error(e);
       }
     };
-    fetchTerms();
+    loadTerms();
   }, [accessToken]);
 
   const isRequiredFilled = checks.age &&
@@ -57,9 +56,7 @@ function Agreement() {
         versionId: t.versionId,
         agreed: checks[t.code] ?? false
       }));
-      const res = await client.post("/term", { agreements }, withAuth(accessToken));
-
-      const data = res.data;
+      const data = await saveTermAgreements(agreements, accessToken);
       if (data?.userRole) setUserRole(data.userRole);
 
       navigate('/introduce', { replace: true });

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import client, { withAuth } from "../api/client";
 import { fetchCalendar } from "../api/calendar";
 import {
   createNotificationSetting,
@@ -11,6 +10,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { CALENDAR_REFERENCE_DATE } from "../data/calendarEvents";
 import { loadEmailVerification, markEmailPending } from "../utils/emailVerification";
+import { fetchMyAccount } from "../api/account";
 
 const TYPE_FROM_SERVER = { DEADLINE: "deadline", START: "start", MATURITY: "maturity" };
 const NO_SETTINGS = [];
@@ -95,12 +95,12 @@ export default function useNotifications({ programs: programsProp } = {}) {
     let cancelled = false;
     (async () => {
       try {
-        const [meRes, list] = await Promise.all([
-          client.get("/user/me", withAuth(accessToken)),
+        const [account, list] = await Promise.all([
+          fetchMyAccount(accessToken),
           listNotificationSettings(accessToken),
         ]);
         if (cancelled) return;
-        setMe({ email: meRes.data.email || "", emailVerified: meRes.data.emailVerified });
+        setMe({ email: account.email || "", emailVerified: account.emailVerified });
         setSettings(list);
         setFailed(false);
       } catch {

@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
-import client, { withAuth } from "../api/client";
 import {
   buildProfileUpdateFromRequest,
   buildRecommendationRequest,
@@ -10,6 +9,8 @@ import {
 import { runProductSearch } from "../utils/productSearch";
 import { goalFromFormData, keepOtherGoalInProfileBody } from "../utils/savingsGoals";
 import { loadFormDraft, saveFormDraft } from "../utils/recommendFormDraft";
+import { fetchCategories } from "../api/categories";
+import { fetchProfile, overwriteProfile } from "../api/profile";
 import { BANK_CATEGORIES } from "../data/banks";
 
 const INCOME_LEVELS = [
@@ -81,10 +82,10 @@ export default function useRecommendForm() {
       return;
     }
 
-    const fetchCategories = async () => {
+    const loadCategories = async () => {
       try {
-        const res = await client.get("/api/categories", withAuth(accessToken));
-        setCats(mapRecommendCategories(res.data, {
+        const categoriesData = await fetchCategories(accessToken);
+        setCats(mapRecommendCategories(categoriesData, {
           bankCategories: BANK_CATEGORIES,
           incomeLevel: INCOME_LEVELS,
         }));
@@ -95,7 +96,7 @@ export default function useRecommendForm() {
       }
     };
 
-    fetchCategories();
+    loadCategories();
   }, [accessToken, mockMode]);
 
   useEffect(() => {
@@ -120,7 +121,7 @@ export default function useRecommendForm() {
       if (submitted) {
         let saved = null;
         try {
-          saved = (await client.get("/user/me/profile", withAuth(accessToken))).data;
+          saved = await fetchProfile(accessToken);
         } catch (e) {
           // 아직 저장된 프로필이 없으면(404) 지킬 값이 없으니 그대로 저장한다.
           // 그 밖의 실패는 반대편 목표를 알 수 없으므로 저장을 건너뛴다(덮어써서 지우지 않기 위해).
@@ -128,7 +129,7 @@ export default function useRecommendForm() {
         }
         if (saved) body = keepOtherGoalInProfileBody(body, submitted.goalKey, saved, cats?.savingPeriod);
       }
-      await client.put("/user/me/profile", body, withAuth(accessToken));
+      await overwriteProfile(body, accessToken);
     };
     const profileSavePromise = saveProfile && accessToken
       ? saveProfileToServer().catch((error) => {

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import client, { withAuth } from "../api/client";
 import InfoIcon from "../components/InfoIcon";
 import { SavingGoalModal } from "../components/MyPageEditModals";
 import { TopCard, ListItem } from "../components/ProductComponents";
@@ -20,6 +19,8 @@ import { goalKeyOfCategory, goalsFromProfile, profilePatchFromGoal } from "../ut
 import { buildProfileRequestBody } from "../hooks/UseMyPage";
 import { loadProductListView, saveProductListView } from "../utils/productListView";
 import { MOCK_LONG_TERM_RESULT, MOCK_SHORT_TERM_RESULT } from "../data/productList";
+import { fetchCategories } from "../api/categories";
+import { fetchProfile, overwriteProfile } from "../api/profile";
 import { isMockMode } from "../utils/devMode";
 
 const LONG_TERM_SECTIONS = [
@@ -174,8 +175,8 @@ export default function ProductList() {
 
   const ensureGoalCategories = async () => {
     if (goalCategories) return goalCategories;
-    const res = await client.get("/api/categories", withAuth(accessToken));
-    const data = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
+    const categoriesData = await fetchCategories(accessToken);
+    const data = Array.isArray(categoriesData) ? categoriesData : (categoriesData?.data ?? []);
     setGoalCategories(data);
     return data;
   };
@@ -238,7 +239,7 @@ export default function ProductList() {
       const categories = await ensureGoalCategories();
       // 서버 프로필에 저장된 목표를 읽는다. (비로그인은 저장된 목표가 없으므로 입력 모달로 넘어간다.)
       const profile = accessToken
-        ? (await client.get("/user/me/profile", withAuth(accessToken))).data
+        ? await fetchProfile(accessToken)
         : null;
       const goal = goalsFromProfile(profile, categories)[goalKeyOfCategory(category)];
       if (!goal?.savingPeriodOptionId) {
@@ -255,9 +256,9 @@ export default function ProductList() {
   const saveGoalToProfile = async (category, goal) => {
     if (!accessToken) return;
     try {
-      const { data: profile } = await client.get("/user/me/profile", withAuth(accessToken));
+      const profile = await fetchProfile(accessToken);
       const patch = profilePatchFromGoal(goalKeyOfCategory(category), goal, profile, goalCategories);
-      await client.put("/user/me/profile", buildProfileRequestBody(profile, patch), withAuth(accessToken));
+      await overwriteProfile(buildProfileRequestBody(profile, patch), accessToken);
     } catch (error) {
       console.error("저축 목표 저장에 실패했어요(조회는 계속 진행해요):", error?.response?.status, error?.response?.data ?? error);
     }

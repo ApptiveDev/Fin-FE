@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import client, { withAuth } from "../api/client";
 import { MOCK_PROFILE, MOCK_OPTION_CATEGORIES, MOCK_FAVORITES } from "../data/mypage";
 import { buildRecommendationRequestFromProfile, findCategoryByGroup, normalizeCategoryName } from "../utils/recommendationPayload";
+import { fetchFavorites, deleteFavorite } from "../api/favorites";
+import { fetchProfile, overwriteProfile } from "../api/profile";
+import { fetchCategories } from "../api/categories";
 import { isMockMode } from "../utils/devMode";
 
 const TAG_GROUP_KEYS = ["savingPeriod", "status", "benefits", "bankRelation"];
@@ -131,9 +133,9 @@ export default function useMyPage() {
     // /favorites는 프로필 미반영 원본 기록만 내려주므로, 사용자 프로필을 실어
     // /favorites/list(getFavoritesWithProfile)를 호출해 개인화된 fitScore/금리를 받아온다.
     const favoritesRequest = buildRecommendationRequestFromProfile(profileForRequest, categoriesForRequest || []);
-    const favoritesRes = await client.post("/favorites/list", favoritesRequest, withAuth(accessToken));
-    setFavorites(favoritesRes.data?.items || []);
-    setShowComparisonNotice(Boolean(favoritesRes.data?.showComparisonNotice));
+    const favoritesData = await fetchFavorites(favoritesRequest, accessToken);
+    setFavorites(favoritesData?.items || []);
+    setShowComparisonNotice(Boolean(favoritesData?.showComparisonNotice));
   };
 
   useEffect(() => {
@@ -144,19 +146,19 @@ export default function useMyPage() {
       setLoading(true);
       setError(null);
       try {
-        const [profileRes, categoriesRes] = await Promise.all([
-          client.get("/user/me/profile", withAuth(accessToken)),
-          client.get("/api/categories", withAuth(accessToken)),
+        const [profileData, categoriesData] = await Promise.all([
+          fetchProfile(accessToken),
+          fetchCategories(accessToken),
         ]);
         if (cancelled) return;
-        setProfile(profileRes.data);
-        setCategories(categoriesRes.data || []);
+        setProfile(profileData);
+        setCategories(categoriesData || []);
 
-        const favoritesRequest = buildRecommendationRequestFromProfile(profileRes.data, categoriesRes.data || []);
-        const favoritesRes = await client.post("/favorites/list", favoritesRequest, withAuth(accessToken));
+        const favoritesRequest = buildRecommendationRequestFromProfile(profileData, categoriesData || []);
+        const favoritesData = await fetchFavorites(favoritesRequest, accessToken);
         if (cancelled) return;
-        setFavorites(favoritesRes.data?.items || []);
-        setShowComparisonNotice(Boolean(favoritesRes.data?.showComparisonNotice));
+        setFavorites(favoritesData?.items || []);
+        setShowComparisonNotice(Boolean(favoritesData?.showComparisonNotice));
       } catch (e) {
         if (!cancelled) setError(e);
         console.error("마이페이지 정보를 불러오지 못했습니다:", e);
@@ -181,7 +183,7 @@ export default function useMyPage() {
 
     if (mockMode) return;
     try {
-      await client.delete(`/favorites/${productPropertyId}`, withAuth(accessToken));
+      await deleteFavorite(productPropertyId, accessToken);
     } catch (e) {
       console.error("찜 삭제에 실패했습니다:", e);
       setFavorites(prevFavorites);
@@ -196,11 +198,11 @@ export default function useMyPage() {
 
     const body = buildProfileRequestBody(profile, patch);
     try {
-      await client.put("/user/me/profile", body, withAuth(accessToken));
-      const res = await client.get("/user/me/profile", withAuth(accessToken));
-      setProfile(res.data);
+      await overwriteProfile(body, accessToken);
+      const savedProfile = await fetchProfile(accessToken);
+      setProfile(savedProfile);
       try {
-        await refreshFavorites(res.data, categories);
+        await refreshFavorites(savedProfile, categories);
       } catch (e) {
         console.error("찜 목록 재계산에 실패했습니다:", e);
       }
