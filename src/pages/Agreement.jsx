@@ -6,7 +6,7 @@ import AgreementItem from '../components/AgreementItem';
 import ContentModal from '../components/ContentModal';
 
 function Agreement() {
-  const { accessToken, setUserRole } = useAuth();
+  const { accessToken, setUserRole, setAccessToken } = useAuth();
   const navigate = useNavigate();
   const [terms, setTerms] = useState([]);
   const [checks, setChecks] = useState({ age: false });
@@ -62,6 +62,8 @@ function Agreement() {
       const data = res.data;
       if (data?.userRole) setUserRole(data.userRole);
 
+      const refreshed = await client.post("/auth/refresh", {});
+      setAccessToken(refreshed.data.data);
       navigate('/introduce', { replace: true });
     } catch (e) {
       console.error(e);

@@ -22,23 +22,24 @@ export function toCalendarOccurrences(events) {
 }
 
 export function notificationRequest(program, type) {
-  if (type !== "deadline" || program.tier !== 1 || !Number.isSafeInteger(program.productId) || !program.endDate) {
-    throw new Error("현재는 Y-Fin 상품의 마감 알림만 지원해요.");
+  const date = type === "start" ? program.startDate : program.endDate;
+  if (!["start", "deadline"].includes(type) || program.tier !== 1 || !Number.isSafeInteger(program.productId) || !date) {
+    throw new Error("Y-Fin 상품의 모집 일정을 확인해 주세요.");
   }
-  return { targetId: program.productId, targetType: "ROUND", notificationType: "DEADLINE", deadlineDate: program.endDate };
+  return { targetId: program.productId, targetType: "ROUND", notificationType: type.toUpperCase(), [type === "start" ? "startDate" : "deadlineDate"]: date };
 }
 
 export function toNotification(setting, name) {
   const schedule = setting.schedules?.find((item) => /^D-\d+$/.test(item.offsetLabel));
   let eventDate = null;
-  if (setting.notificationType === "DEADLINE" && schedule) {
+  if (schedule) {
     const date = new Date(`${schedule.sendDate}T00:00:00Z`);
     date.setUTCDate(date.getUTCDate() + Number(schedule.offsetLabel.slice(2)));
     eventDate = date.toISOString().slice(0, 10);
   }
   return {
     id: setting.id,
-    productId: setting.targetId,
+    productId: setting.targetType === "SUBSCRIPTION" ? null : setting.targetId,
     name: name || `상품 ${setting.targetId}`,
     tier: 1,
     type: setting.notificationType.toLowerCase(),

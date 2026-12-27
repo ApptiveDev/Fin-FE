@@ -1,5 +1,8 @@
+import client, { withAuth } from "../api/client";
+import { toCalendarProgram } from "../utils/calendarApi";
+import { getNotificationDates } from "../utils/calendarNotifications";
 import JoinedProducts from "../components/JoinedProducts";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import useMyPage, { findCategoryOptions } from "../hooks/UseMyPage";
 import EditFieldModal from "../components/MyPageEditModals";
@@ -114,20 +117,21 @@ function AlertsTab({ alertState, error, busy, onPause, onSetup, onOff, onEmailEd
 
   return (
     <section className="b2-my-alerts">
-      <div className="b2-my-alerts-notice">현재 Y-Fin 상품의 마감 알림을 7일 · 3일 · 1일 전 오전 9시에 이메일로 보내드려요. 이메일 인증을 완료해야 발송됩니다.</div>
+      <div className="b2-my-alerts-notice">시작·마감·만기 알림을 오전 9시에 이메일로 보내드려요. 이메일 인증을 완료해야 발송됩니다.</div>
       {error && <p role="alert">{error}</p>}
 
       <section className="b2-my-alerts-section">
         <div className="b2-alert-toggle-row">
           <div>
             <h2>알림 받는 곳</h2>
-            <div className="b2-alert-recipient"><span>✉</span>{alertState.email || "등록된 이메일이 없어요"}<span className="b2-email-status">인증 상태 확인 불가</span><button type="button" onClick={onEmailEdit}>인증 메일 받기</button></div>
+            <div className="b2-alert-recipient"><span>✉</span>{alertState.email || "등록된 이메일이 없어요"}<span className="b2-email-status">{alertState.emailVerified ? "인증 완료" : "미인증"}</span><button type="button" onClick={onEmailEdit}>이메일 변경 · 인증</button></div>
+            {alertState.pendingEmail && <p>{alertState.pendingEmail} 인증 대기 중</p>}
             <div className="b2-alert-channel-note"><span>웹 푸시 · 준비 중</span><span>카카오 알림톡 · 준비 중</span></div>
           </div>
-          <label>전체 알림 <button type="button" disabled={busy || subscriptions.length === 0} aria-label={alertState.paused ? "모든 알림 켜기" : "모든 알림 끄기"} className={`b2-alert-toggle${!alertState.paused ? " is-on" : ""}`} onClick={() => {
+          <label>전체 알림 <button type="button" disabled={busy} aria-label={alertState.paused ? "모든 알림 켜기" : "모든 알림 끄기"} className={`b2-alert-toggle${!alertState.paused ? " is-on" : ""}`} onClick={() => {
             const nextPaused = !alertState.paused;
             if (nextPaused && !window.confirm("모든 알림을 일시정지할까요? 일시정지 중 지난 일정 알림은 나중에 다시 보내지 않아요.")) return;
-            if (!nextPaused && !window.confirm("꺼져 있는 모든 알림을 켤까요? 개별적으로 꺼 둔 알림도 다시 켜집니다.")) return;
+            if (!nextPaused && !window.confirm("전체 알림 발송을 다시 시작할까요?")) return;
             onPause(nextPaused);
           }} /></label>
         </div>
@@ -170,7 +174,7 @@ function AlertsTab({ alertState, error, busy, onPause, onSetup, onOff, onEmailEd
 function isGovernmentItem(item) {
   const metrics = item.metrics || {};
   return (
-    item.sourceCode === "GOV" ||
+    ["GOV", "ONTONG"].includes(item.sourceCode) ||
     Boolean(item.excludeFromRateComparison) ||
     metrics.contributionYieldRate != null ||
     metrics.expectedMaturityAmount != null
@@ -203,6 +207,7 @@ function mapFavoriteItem(item) {
     myRate: !isContribution && metrics.achievableRate != null ? metrics.achievableRate.toFixed(1) : null,
     applyUrl: item.applyUrl,
     endDate: item.endDate || item.applicationEndDate,
+    startDate: item.startDate || item.applicationStartDate,
     tier: 1,
   };
 }
@@ -276,7 +281,11 @@ function LikedCard({ product, onRemove, onViewDetails, onNotify }) {
         >
           상세 보기
         </button>
-        <button type="button" onClick={() => onNotify(product)} className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-xl bg-[#03BFA5] text-[16px] font-semibold text-white hover:bg-[#02A892]">알림 보기</button>
+        {product.isContribution ? <button type="button" onClick={() => onNotify(product)} className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-xl bg-[#03BFA5] text-[16px] font-semibold text-white hover:bg-[#02A892]">{product.notification ? "알림 받는 중" : "알림 받기"}</button> :
+          product.joined ? <span className="flex flex-1 items-center justify-center font-semibold text-[#008875]">
+            가입함 · 만기 {getNotificationDday(product.joined.maturityDate, new Date())}
+          </span> : <button type="button" className="flex-1 rounded-xl bg-[#03BFA5] text-white"
+            onClick={() => window.dispatchEvent(new CustomEvent("fin:register-product", { detail: product.id }))}>가입했어요</button>}
       </div>
     </article>
   );
@@ -371,11 +380,18 @@ function EmptyLikedState({ onGoRecommend }) {
   );
 }
 
-function LikedTab({ favorites, showComparisonNotice, onRemove, onGoRecommend, onViewDetails, onRegister, onNotify }) {
-  const mappedProducts = useMemo(() => favorites.map(mapFavoriteItem), [favorites]);
+function LikedTab({ favorites, showComparisonNotice, onRemove, onGoRecommend, onViewDetails, notifications, onNext, onNotify }) {
+  const mappedProducts = favorites.map((item) => {
+    const product = mapFavoriteItem(item);
+    const notification = notifications.state.subscriptions.find((alert) =>
+      alert.productId === product.productId && alert.status === "active" && alert.type !== "maturity" && alert.sendDates.length
+    );
+    const joined = notifications.state.joined?.find((entry) => entry.productPropertyId === product.id) ?? item.joinedProduct;
+    return { ...product, notification, joined };
+  });
 
   if (favorites.length === 0) {
-    return <><EmptyLikedState onGoRecommend={onGoRecommend} /><JoinedProducts favorites={favorites} onRegister={onRegister} onRecommend={onGoRecommend} /></>;
+    return <><EmptyLikedState onGoRecommend={onGoRecommend} /><JoinedProducts favorites={favorites} notifications={notifications} onRecommend={onNext} /></>;
   }
 
   return (
@@ -398,7 +414,7 @@ function LikedTab({ favorites, showComparisonNotice, onRemove, onGoRecommend, on
       <p className="mt-7 text-center text-[14px] text-[#626866]">
         Y-Fin은 해당 상품의 판매·중개 주체가 아니며, 신청은 기관 공식 페이지에서 진행됩니다.
       </p>
-      <JoinedProducts favorites={favorites} onRegister={onRegister} onRecommend={onGoRecommend} />
+      <JoinedProducts favorites={favorites} notifications={notifications} onRecommend={onNext} />
     </section>
   );
 }
@@ -750,11 +766,31 @@ export default function MyPage() {
   const [mockSavingsGoals, setMockSavingsGoals] = useState(MOCK_SAVINGS_GOALS);
   const notifications = useNotifications();
   const alertState = notifications.state;
+  const { profile, categories, optionTagsByCategory, favorites, showComparisonNotice, loading, updateProfile, removeFavorite } =
+    useMyPage();
+  const [rounds, setRounds] = useState([]);
+  const linkedFavorites = useMemo(() => favorites.map((item) => {
+    if (item.productId != null || !isGovernmentItem(item)) return item;
+    const matches = rounds.filter((round) => round.tier === 1 && round.name === item.productName);
+    const ids = new Set(matches.map((round) => round.productId));
+    return ids.size === 1 ? { ...item, productId: matches[0].productId } : item;
+  }), [favorites, rounds]);
+  useEffect(() => {
+    if (!accessToken || activeTab !== "liked") return;
+    const controller = new AbortController();
+    const from = new Date();
+    const to = new Date();
+    to.setFullYear(to.getFullYear() + 1);
+    const params = { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+    client.get("/calendar/events", { ...withAuth(accessToken), params, signal: controller.signal })
+      .then(({ data }) => setRounds(data.events.map(({ round }) => toCalendarProgram(round))))
+      .catch(() => { if (!controller.signal.aborted) setRounds([]); });
+    return () => controller.abort();
+  }, [accessToken, activeTab]);
   const [alertSetup, setAlertSetup] = useState(null);
   const [alertEmail, setAlertEmail] = useState("");
   const [alertEmailError, setAlertEmailError] = useState("");
-  const { profile, categories, optionTagsByCategory, favorites, showComparisonNotice, loading, updateProfile, removeFavorite } =
-    useMyPage();
+
 
 
   const handleSaveField = async (patch) => {
@@ -803,6 +839,25 @@ export default function MyPage() {
     }
   };
 
+  const handleFavoriteAlert = async (product) => {
+    if (product.notification) { setActiveTab("alerts"); return; }
+    const round = rounds.find((item) => item.tier === 1 && item.productId === product.productId &&
+      (getNotificationDates(item, "start").length || getNotificationDates(item, "deadline").length));
+    const program = { ...product, ...round, name: product.title };
+    const type = getNotificationDates(program, "start").length ? "start" : "deadline";
+    if (!program.productId || !getNotificationDates(program, type).length) {
+      setAlertEmailError("알림을 받을 수 있는 모집 일정이 없어요.");
+      return;
+    }
+    setAlertEmailError("");
+    if (alertState.emailVerified && alertState.email) {
+      await notifications.subscribe(program, type);
+      return;
+    }
+    setAlertEmail(alertState.email);
+    setAlertSetup({ ...program, type });
+  };
+
   const handleAlertSetup = (subscription) => notifications.toggle(subscription.id);
 
   const handleAlertSetupSubmit = async (event) => {
@@ -815,7 +870,10 @@ export default function MyPage() {
     const result = alertSetup.type === "email"
       ? await notifications.sendVerification(email)
       : await notifications.subscribe(alertSetup, alertSetup.type, email);
-    if (alertSetup.type === "email" ? result : result.saved) setAlertSetup(null);
+    if (alertSetup.type === "email" ? result : result.saved) {
+      setAlertSetup(null);
+      setAlertEmailError("");
+    }
     else setAlertEmailError("");
   };
 
@@ -836,13 +894,16 @@ export default function MyPage() {
           {loading ? (
             <p className="py-24 text-center text-[#8A8A8A]">불러오는 중이에요...</p>
           ) : activeTab === "liked" ? (
+            <>
+            {(alertEmailError || resubmitError || notifications.error) && <p role="alert">{alertEmailError || resubmitError || notifications.error}</p>}
             <LikedTab
-              favorites={favorites}
+              favorites={linkedFavorites}
               showComparisonNotice={showComparisonNotice}
               onRemove={removeFavorite}
               onGoRecommend={() => navigate("/recommend")}
-              onNotify={() => navigate("/calendar")}
-              onRegister={() => window.alert("만기 알림은 아직 서버에서 발송하지 않아요.")}
+              onNotify={handleFavoriteAlert}
+              notifications={notifications}
+              onNext={handleResubmit}
               onViewDetails={(product) => {
                 if (product.productId != null) {
                   navigate(`/products/${product.productId}`);
@@ -851,6 +912,7 @@ export default function MyPage() {
                 }
               }}
             />
+            </>
           ) : activeTab === "alerts" ? (
             <AlertsTab
               alertState={alertState}

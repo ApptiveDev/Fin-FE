@@ -5,7 +5,6 @@ import bellIcon from "../assets/calendar/ca794.svg";
 export default function CalendarAlertButton({
   notification,
   notificationState,
-  dates = [],
   disabled = false,
   disabledReason = "지금 받을 수 있는 알림 일정이 없어요.",
   onSetup,

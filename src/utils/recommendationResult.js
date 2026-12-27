@@ -9,8 +9,6 @@ import {
 } from "./productLabels";
 
 const RECOMMENDATION_SESSION_KEY = "fin:last-recommendation";
-const DUMMY_CONTRIBUTION_RATE = "연 4.00%";
-const DUMMY_CONTRIBUTION_AMOUNT = "100 만원";
 const RATE_NOTICE = "취급기관 공시 기반 참고용입니다. 실제 적용 금리 및 조건은 신청 시점 기준으로 상이할 수 있어요.";
 
 function asArray(value) {
@@ -151,6 +149,7 @@ export function clearPersistedRecommendation() {
   clearProductListView();
 
   try {
+    window.sessionStorage.removeItem("fin-guest-recommendation");
     window.sessionStorage.removeItem(RECOMMENDATION_SESSION_KEY);
     window.sessionStorage.removeItem(RECOMMENDATION_CACHE_KEY);
   } catch {
@@ -161,20 +160,12 @@ export function clearPersistedRecommendation() {
 // 세그먼트 토글로 결과가 바뀌면 저장된 값이 가장 최신이므로 저장소를 우선한다.
 // (검색/재검색은 항상 persistRecommendation을 거치므로 location.state와 같은 값이다.)
 export function getActiveRecommendationResult(location) {
+  if (location?.state?.mockMode) return location.state.recommendationResult;
   return readPersistedRecommendation()?.result ?? location?.state?.recommendationResult ?? null;
 }
 
 export function getPersistedRecommendationRequest() {
   return readPersistedRecommendation()?.request ?? null;
-}
-
-export function contributionDisplayValue(value, isLoggedIn) {
-  if (isLoggedIn && String(value || "").includes("?")) {
-    return String(value).includes("만원")
-      ? DUMMY_CONTRIBUTION_AMOUNT
-      : DUMMY_CONTRIBUTION_RATE;
-  }
-  return value;
 }
 
 function indexByProductId(items) {
@@ -212,9 +203,12 @@ function collectAllIds(indices) {
   ]);
 }
 
+function selectedTerm(detail) {
+  return toFiniteNumber(detail?.saveTrm) ?? (detail?.saveTrms?.length === 1 ? toFiniteNumber(detail.saveTrms[0]) : null);
+}
+
 function buildSubtitle(providerName, detail) {
-  const periods = asArray(detail?.saveTrms).map(toFiniteNumber).filter((p) => p !== null);
-  const period = periods.length > 0 ? `${Math.max(...periods)}개월` : null;
+  const period = selectedTerm(detail) ? `${selectedTerm(detail)}개월` : null;
   const minLimit = formatMonthlyDeposit(detail?.minMonthlyLimit);
   const maxLimit = formatMonthlyDeposit(detail?.maxMonthlyLimit);
   const amountRange = minLimit && maxLimit
@@ -248,7 +242,7 @@ function buildRateConditionRows(bank, rateTable) {
 
 function buildCalculatorConfig({ detail, baseRateNum, achievableRateNum, monthlySavingsGoal }) {
   const bank = detail?.bank;
-  const months = Math.max(...asArray(detail?.saveTrms).map(toFiniteNumber).filter((p) => p !== null), 0) || 12;
+  const months = selectedTerm(detail) || 12;
   const maxLimit = toFiniteNumber(detail?.maxMonthlyLimit) ?? 500_000;
   const minLimit = toFiniteNumber(detail?.minMonthlyLimit);
   const requestedAmount = toFiniteNumber(monthlySavingsGoal);
@@ -256,7 +250,8 @@ function buildCalculatorConfig({ detail, baseRateNum, achievableRateNum, monthly
     ? Math.min(maxLimit, Math.max(minLimit ?? requestedAmount, requestedAmount))
     : maxLimit;
   const accumulationType = reserveTypeShortLabel(detail?.reserveType);
-  const intrRateType = asArray(detail?.rateTable)[0]?.intrRateType;
+  const rateTable = asArray(detail?.rateTable);
+  const intrRateType = (rateTable.find((row) => toFiniteNumber(row.saveTrm) === months) ?? rateTable[0])?.intrRateType;
   const interestType = interestTypeLabel(intrRateType) || "단리";
   const isTaxFree = asArray(detail?.keywords).includes("BENEFIT_TAX_FREE");
   const taxType = isTaxFree ? "비과세 0%" : "일반 15.4%";
@@ -285,7 +280,7 @@ function buildCalculatorConfig({ detail, baseRateNum, achievableRateNum, monthly
     conditions,
     // 기존 화면과의 호환을 위해 유지합니다.
     chips: conditions,
-    monthlyAmount: Math.min(monthlyAmount, 3_000_000),
+    monthlyAmount: detail?.productType === "DEPOSIT" ? requestedAmount ?? monthlyAmount : Math.min(monthlyAmount, 3_000_000),
     months,
     accumulationType,
     interestType,
@@ -301,6 +296,7 @@ function buildProductView(id, indices, monthlySavingsGoal) {
     || indices.depositRates.get(id) || indices.parkingRates.get(id);
   const detail = details.get(id);
 
+  const productType = detail?.productType ?? rate?.productType;
   const isSubscription = detail?.productType === "SUBSCRIPTION" || Boolean(rate?.isSubscription) || subscriptionRates.has(id);
   const isGovernment = detail?.productType === "POLICY" || govMatches.has(id) || govRates.has(id) || Boolean(detail?.government);
   const category = isSubscription
@@ -318,9 +314,9 @@ function buildProductView(id, indices, monthlySavingsGoal) {
 
   const government = detail?.government;
   const rawContributionRate = formatContributionRate(government?.annualizedYield ?? achievableRateNum);
-  const rawMaturityContribution = formatContributionAmount(government?.expectedTotalContribution);
+  const rawMaturityContribution = formatContributionAmount(government?.expectedTotalContribution ?? rate?.expectedTotalContribution);
   const monthlyDeposit = formatMonthlyDeposit(government?.effectiveMonthlyDeposit);
-  const contributionMonths = toFiniteNumber(government?.contributionPeriodMonths);
+  const contributionMonths = selectedTerm(detail) ?? toFiniteNumber(rate?.saveTrm ?? government?.contributionPeriodMonths);
   const hasCalculatedContribution = Boolean(government && rawContributionRate && rawMaturityContribution);
   const contributionPeriodLabel = contributionMonths
     ? (contributionMonths % 12 === 0 ? `${contributionMonths / 12}년` : `${contributionMonths}개월`)
@@ -328,13 +324,15 @@ function buildProductView(id, indices, monthlySavingsGoal) {
   // 시중은행 상품: 원금 · 본인 월 납입액, 납입기간 기준 (정부 상품과 같은 형식).
   // 백엔드 응답에 principal/saveTrm이 있으면 그걸 쓰고, 월 납입액은 원금 ÷ 개월수로 구한다.
   const bankPrincipal = toFiniteNumber(rate?.principal);
-  const bankSaveTrm = toFiniteNumber(rate?.saveTrm);
+  const bankSaveTrm = selectedTerm(detail) ?? toFiniteNumber(rate?.saveTrm);
   const bankMonthly = bankPrincipal && bankSaveTrm ? Math.round(bankPrincipal / bankSaveTrm) : null;
   const bankPeriodLabel = bankSaveTrm
     ? (bankSaveTrm % 12 === 0 ? `${bankSaveTrm / 12}년` : `${bankSaveTrm}개월`)
     : null;
-  const bankCaption = !isGovernment && !isSubscription && bankMonthly
-    ? `원금 ${formatPrincipal(bankPrincipal)} · 본인 월 ${formatMonthlyDeposit(bankMonthly)}, ${bankPeriodLabel} 납입 기준`
+  const bankCaption = !isGovernment && !isSubscription && bankPrincipal && bankSaveTrm
+    ? productType === "DEPOSIT"
+      ? `원금 ${formatPrincipal(bankPrincipal)} · ${bankPeriodLabel} 예치 기준`
+      : `원금 ${formatPrincipal(bankPrincipal)} · 본인 월 ${formatMonthlyDeposit(bankMonthly)}, ${bankPeriodLabel} 납입 기준`
     : null;
   const contributionCaption = monthlyDeposit && contributionPeriodLabel
     ? `${reserveTypeShortLabel(detail?.reserveType)} 매칭 · 본인 월 ${monthlyDeposit}, ${contributionPeriodLabel} 납입 기준`
@@ -368,26 +366,27 @@ function buildProductView(id, indices, monthlySavingsGoal) {
     ];
 
   const filterTags = [
-    detail?.productType ? productTypeLabel(detail.productType) : null,
+    productType ? productTypeLabel(productType) : null,
     isGovernment ? "정부 지원" : null,
   ].filter(Boolean);
 
-  const saveTrms = asArray(detail?.saveTrms).map(toFiniteNumber).filter((p) => p !== null);
-  const maxTerm = saveTrms.length > 0 ? Math.max(...saveTrms) : null;
+  const term = bankSaveTrm ?? contributionMonths;
   const minLimit = formatMonthlyDeposit(detail?.minMonthlyLimit);
   const maxLimit = formatMonthlyDeposit(detail?.maxMonthlyLimit);
 
   return {
     id,
     productId: id,
-    productPropertyId: toFiniteNumber(match?.productPropertyId ?? detail?.productPropertyId),
+    productPropertyId: toFiniteNumber(detail?.productPropertyId ?? match?.productPropertyId ?? rate?.productPropertyId),
     category,
     title: productName,
     institution: providerName,
     metaInstitution: providerName ? `기관 ${providerName}` : "",
     detailTitle: productName,
-    subtitle: buildSubtitle(providerName, detail),
-    periodSummary: maxTerm ? `${maxTerm}개월` : "상시",
+    saveTrm: term,
+    netReturnDisplay: formatNetReturn(rate?.netReturn) ?? "",
+    subtitle: buildSubtitle(providerName, { ...detail, saveTrm: term }),
+    periodSummary: term ? `${term}개월` : "상시",
     amountSummary: minLimit && maxLimit ? `월 납입 ${minLimit}~${maxLimit}` : "가입 조건 확인 필요",
     baseRate: baseRateNum !== null ? formatRateValue(baseRateNum) : "0",
     maxRate: maxRateNum !== null ? formatRateValue(maxRateNum) : "0",
@@ -400,16 +399,16 @@ function buildProductView(id, indices, monthlySavingsGoal) {
     suitability: score ?? 0,
     tags: tags.length > 0 ? tags : ["추천 상품"],
     filterTags,
-    contributionRate: rawContributionRate ?? DUMMY_CONTRIBUTION_RATE,
-    maturityContribution: rawMaturityContribution ?? DUMMY_CONTRIBUTION_AMOUNT,
+    contributionRate: rawContributionRate ?? "정보 없음",
+    maturityContribution: rawMaturityContribution ?? "정보 없음",
     contributionCaption,
     hasCalculatedContribution,
 
     // ProductDetail / ProductRateCalculator 전용 필드
-    productType: [productTypeLabel(detail?.productType), reserveTypeLabel(detail?.reserveType)]
+    productType: [productTypeLabel(productType), reserveTypeLabel(detail?.reserveType)]
       .filter(Boolean)
       .join(" · ") || "정기적금",
-    savingPeriod: maxTerm ? `${maxTerm}개월 만기` : "상시 가입",
+    savingPeriod: term ? `${term}개월 만기` : "상시 가입",
     depositRange: minLimit && maxLimit ? `월 ${minLimit} ~ ${maxLimit}` : "가입 조건 확인 필요",
     applicationMethod: detail?.joinMethod || "취급기관 앱 / 영업점",
     target: splitLines(detail?.eligibilityText).length > 0
@@ -418,7 +417,7 @@ function buildProductView(id, indices, monthlySavingsGoal) {
     caution: splitLines(detail?.cautionText).length > 0
       ? splitLines(detail?.cautionText)
       : ["유의 사항 정보를 준비 중이에요."],
-    rateTerm: maxTerm ? `${maxTerm}개월` : "상시",
+    rateTerm: term ? `${term}개월` : "상시",
     baseRateDisplay: baseRateNum !== null ? `${formatNumber(baseRateNum)}%` : "0.00%",
     maxRateDisplay: maxRateNum !== null ? `${formatNumber(maxRateNum)}%` : "0.00%",
     rateNotice: RATE_NOTICE,
@@ -430,9 +429,12 @@ function buildProductView(id, indices, monthlySavingsGoal) {
     providerName: detail?.providerName || providerName || null,
     officialChannelUrl: detail?.officialChannelUrl || null,
     officialChannelName: detail?.officialChannelName || null,
-    calculator: buildCalculatorConfig({ detail, baseRateNum, achievableRateNum, monthlySavingsGoal }),
+    calculator: buildCalculatorConfig({
+      detail: { ...detail, productType, saveTrm: term }, baseRateNum, achievableRateNum,
+      monthlySavingsGoal: productType === "DEPOSIT" ? bankPrincipal : bankMonthly ?? monthlySavingsGoal,
+    }),
 
-    detail,
+    detail: { ...detail, productType },
   };
 }
 
@@ -440,11 +442,17 @@ export function buildProductListFromResult(result) {
   if (!result) return [];
 
   const indices = buildIndices(result);
-  const ids = collectAllIds(indices);
+  const ids = new Set([...indices.govMatches.keys(), ...indices.bankMatches.keys(), ...indices.subscriptionRates.keys()]);
 
   return [...ids]
     .map((id) => buildProductView(id, indices, result?.monthlySavingsGoal))
     .sort((a, b) => b.suitability - a.suitability);
+}
+
+export function buildNetReturnListFromResult(result) {
+  const indices = buildIndices(result);
+  return [...indices.govRates.keys(), ...indices.bankRates.keys()]
+    .map((id) => buildProductView(id, indices, result?.monthlySavingsGoal));
 }
 
 // 최고금리가 적용되는 잔액 구간. 백엔드는 금액(won) 상/하한만 내려주고 비율(%) 필드는 없다.
@@ -547,7 +555,7 @@ function depositKeywordTags(typeLabel, detail) {
 
 function buildDepositSavingsProductView(p, detail) {
   const typeLabel = productTypeLabel(p.productType) || null;
-  const saveTrm = toFiniteNumber(p.saveTrm);
+  const saveTrm = selectedTerm(detail) ?? toFiniteNumber(p.saveTrm);
   const principal = toFiniteNumber(p.principal);
   const principalLabel = formatPrincipal(principal);
   const monthlyAmount = p.productType === "SAVING" && saveTrm ? Math.round(principal / saveTrm) : null;
@@ -565,7 +573,7 @@ function buildDepositSavingsProductView(p, detail) {
     detailTitle: p.productName,
     institution: p.providerName,
     metaInstitution: p.providerName ? `기관 ${p.providerName}` : "",
-    subtitle: [p.providerName, p.saveTrm ? `${p.saveTrm}개월` : null, typeLabel].filter(Boolean).join(" · "),
+    subtitle: [p.providerName, saveTrm ? `${saveTrm}개월` : null, typeLabel].filter(Boolean).join(" · "),
     baseRate: formatRateValue(toFiniteNumber(p.baseRate) ?? 0),
     maxRate: formatRateValue(toFiniteNumber(p.achievableRate) ?? 0),
     myRate: formatRateValue(toFiniteNumber(p.achievableRate) ?? 0),
@@ -596,6 +604,13 @@ function buildDepositSavingsProductView(p, detail) {
     applyUrl: p.applyUrl || null,
     // 기존 "내가 받을 금리" 바는 그대로 두고, 그 아래에 원금·납입 조건을 추가로 보여준다.
     contributionCaption: principalCaption,
+    detail: { ...detail, productType: p.productType },
+    calculator: buildCalculatorConfig({
+      detail: { ...detail, productType: p.productType, saveTrm, maxMonthlyLimit: principal },
+      baseRateNum: toFiniteNumber(p.baseRate),
+      achievableRateNum: toFiniteNumber(p.achievableRate),
+      monthlySavingsGoal: monthlyAmount ?? principal,
+    }),
   };
 }
 
@@ -615,8 +630,7 @@ export function buildDepositSavingsProductListFromResult(result) {
   if (!result) return [];
   const details = indexByProductId(result.productDetails);
   return asArray(result.depositSavingsProducts)
-    .map((p) => buildDepositSavingsProductView(p, details.get(String(p.productId))))
-    .sort((a, b) => b.suitability - a.suitability);
+    .map((p) => buildDepositSavingsProductView(p, details.get(String(p.productId))));
 }
 
 // 단기 예치 목록(파킹통장/단기 예·적금)에 있는 상품이면 그 항목을, 아니면 null.
@@ -646,7 +660,7 @@ export function findProductViewById(result, productId) {
   const depositSavingsProduct = asArray(result.depositSavingsProducts).find(
     (item) => String(item.productId) === String(productId),
   );
-  if (depositSavingsProduct) return buildDepositSavingsProductView(depositSavingsProduct);
+  if (depositSavingsProduct) return buildDepositSavingsProductView(depositSavingsProduct, indexByProductId(result.productDetails).get(String(productId)));
 
   const indices = buildIndices(result);
   const id = String(productId);

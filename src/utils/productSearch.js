@@ -6,6 +6,8 @@ function collectDetailTargets(result) {
   const candidates = [
     ...(Array.isArray(result?.governmentRanked) ? result.governmentRanked : []),
     ...(Array.isArray(result?.bankRanked) ? result.bankRanked : []),
+    ...(result?.governmentRateRanked ?? []),
+    ...(result?.bankRateRanked ?? []),
     ...(Array.isArray(result?.subscriptionProducts) ? result.subscriptionProducts : []),
     // 단기 예·적금도 상품별 키워드(핵심 혜택/은행 우대)가 상세에 있어, 카드 태그를 상품에 맞게 보여주려면 필요하다.
     ...(Array.isArray(result?.depositSavingsProducts) ? result.depositSavingsProducts : []),
@@ -19,26 +21,19 @@ function collectDetailTargets(result) {
 async function fetchProductDetails(result, request, accessToken) {
   const targets = collectDetailTargets(result);
 
-  const detailResults = await Promise.allSettled(
-    targets.map(async (target) => {
-      const response = await client.post(
-        `/search/products/${target.productId}/detail`,
-        {
-          productPropertyId: target.productPropertyId ?? null,
-          options: request.options,
-          detailedOptions: request.detailedOptions,
-        },
-        withAuth(accessToken),
-      );
-      return response.data ?? null;
-    }),
-  );
-
-  return detailResults.flatMap((detailResult) =>
-    detailResult.status === "fulfilled" && detailResult.value
-      ? [detailResult.value]
-      : [],
-  );
+  if (!targets.length) return [];
+  const items = targets.map(({ productId, productPropertyId }) => ({ productId, productPropertyId }));
+  const batches = [];
+  for (let offset = 0; offset < items.length; offset += 200) {
+    batches.push(client.post("/search/products/details", {
+      items: items.slice(offset, offset + 200),
+      options: request.options,
+      category: request.category,
+      detailedOptions: request.detailedOptions,
+    }, withAuth(accessToken)));
+  }
+  const results = await Promise.allSettled(batches);
+  return results.flatMap((result) => result.status === "fulfilled" ? result.value.data : []);
 }
 
 // preserveCache: 대분류 토글로 반대 대분류만 추가 조회할 때 true. 입력값이 바뀌는 일반 검색은

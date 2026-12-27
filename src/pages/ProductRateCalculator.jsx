@@ -4,6 +4,8 @@ import {
   findProductViewById,
   getActiveRecommendationResult,
 } from "../utils/recommendationResult";
+import client, { withAuth } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import { openProductApplication } from "../utils/productApplyLink";
 
 function ArrowLeftIcon({ className = "" }) {
@@ -84,12 +86,14 @@ function CalculatorCard({ children, className = "" }) {
   );
 }
 
-function AmountCard({ amount, label }) {
+function AmountCard({ amount, label, onChange }) {
   return (
     <CalculatorCard className="relative h-[135px] px-[30px] py-[30px]">
       <h2 className="text-[18px] font-semibold leading-[1.2] text-[#454545]">{label}</h2>
       <div className="absolute bottom-[28px] right-[30px] flex items-end gap-[10px] text-[#454545]">
-        <span className="text-[36px] font-bold leading-[1.2]">{amount.toLocaleString("ko-KR")}</span>
+        <input aria-label={label} inputMode="numeric" className="w-full min-w-0 text-right text-[32px] font-bold"
+          value={amount ? amount.toLocaleString("ko-KR") : ""}
+          onChange={(event) => onChange(Number(event.target.value.replace(/[^0-9]/g, "")))} />
         <span className="pb-[7px] text-[21px] font-medium leading-[1.2]">원</span>
       </div>
     </CalculatorCard>
@@ -97,22 +101,22 @@ function AmountCard({ amount, label }) {
 }
 
 function PeriodCard({ months, onChange, label = "저축 기간" }) {
-  const options = [6, 12, 24, 36];
+  const options = [1, 3, 6, 12, 24, 36];
 
   return (
-    <CalculatorCard className="relative h-[180px] px-[32px] py-[30px]">
+    <CalculatorCard className="relative min-h-[220px] px-[32px] py-[30px]">
       <h2 className="text-[18px] font-semibold leading-[1.2] text-[#454545]">{label}</h2>
       <div className="absolute right-[30px] top-[52px] flex items-end gap-[8px] text-[#454545]">
         <span className="text-[36px] font-bold leading-[1.2]">{months}</span>
         <span className="pb-[7px] text-[21px] font-medium leading-[1.2]">개월</span>
       </div>
-      <div className="absolute bottom-[28px] right-[30px] flex gap-[5px]">
+      <div className="absolute bottom-[28px] right-[30px] left-[30px] flex flex-wrap justify-end gap-[5px]">
         {options.map((option) => (
           <OptionButton
             key={option}
             active={months === option}
             onClick={() => onChange(option)}
-            className="h-[42px] rounded-full px-[18px]"
+            className="h-[36px] rounded-full px-[10px]"
           >
             {option}개월
           </OptionButton>
@@ -283,9 +287,22 @@ export default function ProductRateCalculator() {
   const { productId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const { accessToken } = useAuth();
+  const joined = location.state?.joinedProduct;
+  const [joinedDetail, setJoinedDetail] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  useEffect(() => {
+    if (!joined) return;
+    const controller = new AbortController();
+    client.post(`/search/products/${productId}/detail`, { productPropertyId: joined.productPropertyId },
+      { ...withAuth(accessToken), signal: controller.signal })
+      .then(({ data }) => setJoinedDetail({ ...data, saveTrm: joined.termMonths }))
+      .catch(() => { if (!controller.signal.aborted) setLoadError(true); });
+    return () => controller.abort();
+  }, [accessToken, joined, productId]);
   const recommendationResult = useMemo(
-    () => getActiveRecommendationResult(location),
-    [location],
+    () => joined ? { productDetails: joinedDetail ? [joinedDetail] : [] } : getActiveRecommendationResult(location),
+    [location, joined, joinedDetail],
   );
   const product = useMemo(
     () => findProductViewById(recommendationResult, productId),
@@ -298,6 +315,14 @@ export default function ProductRateCalculator() {
     }
   }, [recommendationResult, navigate]);
 
+  if (joined && !product) return <p className="py-24 text-center">{loadError ? "상품 정보를 불러오지 못했어요." : "상품 정보를 불러오는 중이에요."}</p>;
+  if (!recommendationResult) return null;
+  return <Calculator product={product} initialAmount={joined?.depositAmount} />;
+}
+
+function Calculator({ product, initialAmount }) {
+  const navigate = useNavigate();
+  const [amount, setAmount] = useState(initialAmount ?? product?.calculator?.monthlyAmount ?? 0);
   const [months, setMonths] = useState(product?.calculator?.months ?? 12);
   const [accumulationType, setAccumulationType] = useState(product?.calculator?.accumulationType ?? "정액");
   const [interestType, setInterestType] = useState(product?.calculator?.interestType ?? "단리");
@@ -326,7 +351,7 @@ export default function ProductRateCalculator() {
   const result = useMemo(() => {
     if (!product) return { principal: 0, interest: 0, tax: 0, finalAmount: 0 };
 
-    const monthlyAmount = product.calculator.monthlyAmount;
+    const monthlyAmount = amount;
     const principal = isDeposit ? monthlyAmount : monthlyAmount * months;
     const rate = parseRate(calculator?.headlineRate);
     const simpleInterest = isDeposit
@@ -341,9 +366,7 @@ export default function ProductRateCalculator() {
       tax,
       finalAmount: principal + interest - tax,
     };
-  }, [calculator, interestType, isDeposit, months, product, taxType]);
-
-  if (!recommendationResult) return null;
+  }, [calculator, interestType, isDeposit, months, product, taxType, amount]);
 
   if (!product) {
     return (
@@ -369,7 +392,7 @@ export default function ProductRateCalculator() {
 
           <div className="mt-[24px] grid gap-[24px] min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <div className="flex flex-col gap-[16px]">
-              <AmountCard amount={product.calculator.monthlyAmount} label={isDeposit ? "예치 금액" : "월 납입액"} />
+              <AmountCard amount={amount} onChange={setAmount} label={isDeposit ? "예치 금액" : "월 납입액"} />
               <PeriodCard months={months} onChange={setMonths} label={isDeposit ? "예치 기간" : "저축 기간"} />
               {!isDeposit && (
                 <ToggleCard

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import client, { withAuth } from "../api/client";
 import { MOCK_PROFILE, MOCK_OPTION_CATEGORIES, MOCK_FAVORITES } from "../data/mypage";
-import { buildRecommendationRequestFromProfile, findCategoryByGroup, normalizeCategoryName } from "../utils/recommendationPayload";
+import { buildProfileUpdateFromRequest, buildRecommendationRequestFromProfile, findCategoryByGroup, normalizeCategoryName } from "../utils/recommendationPayload";
 
 const TAG_GROUP_KEYS = ["savingPeriod", "status", "benefits", "bankRelation"];
 
@@ -152,6 +152,19 @@ export default function useMyPage() {
           client.get("/api/categories", withAuth(accessToken)),
         ]);
         if (cancelled) return;
+        const guest = sessionStorage.getItem("fin-guest-recommendation");
+        if (guest && !profileRes.data.selectedOptionIds?.length &&
+            !profileRes.data.depositAmount && !profileRes.data.monthlySavingsGoal) {
+          const guestProfile = buildProfileUpdateFromRequest(JSON.parse(guest));
+          const patch = {
+            selectedOptionIds: guestProfile.selectedOptionIds,
+            monthlySavingsGoal: guestProfile.monthlySavingsGoal,
+            depositAmount: guestProfile.depositAmount,
+          };
+          await client.put("/user/me/profile", buildProfileRequestBody(profileRes.data, patch), withAuth(accessToken));
+          profileRes.data = (await client.get("/user/me/profile", withAuth(accessToken))).data;
+        }
+        sessionStorage.removeItem("fin-guest-recommendation");
         setProfile(profileRes.data);
         setCategories(categoriesRes.data || []);
 

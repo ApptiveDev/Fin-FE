@@ -54,12 +54,18 @@ function AuthGate({ children }) {
   // 콜백 도착 지점을 /terms로 replace만 하면 뒤로가기 시 그 외부 도메인 히스토리로
   // 튕겨나간다. 홈을 한 번 끼워 넣어 뒤로가기 한 번에 홈으로 돌아오게 한다.
   useEffect(() => {
+    const returnTo = sessionStorage.getItem("fin-calendar-return");
+    if (!isDeterminingRole && accessToken && userRole && userRole !== "BEFORE_AGREED" && returnTo) {
+      sessionStorage.removeItem("fin-calendar-return");
+      if (returnTo.split("?")[0] === "/calendar") navigate(returnTo, { replace: true });
+      return;
+    }
     if (needsTermsRedirect && !hasInsertedHomeHistoryRef.current) {
       hasInsertedHomeHistoryRef.current = true;
       navigate('/', { replace: true });
       navigate('/terms');
     }
-  }, [needsTermsRedirect, navigate]);
+  }, [needsTermsRedirect, navigate, isDeterminingRole, accessToken, userRole]);
 
   if (isDeterminingRole || needsTermsRedirect) {
     return <div className="min-h-screen bg-white" />;

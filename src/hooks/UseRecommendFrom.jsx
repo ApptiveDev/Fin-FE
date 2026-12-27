@@ -115,6 +115,7 @@ export default function useRecommendForm() {
       return { request, result: null };
     }
 
+    if (!accessToken) sessionStorage.setItem("fin-guest-recommendation", JSON.stringify(request));
     const recommendationPromise = runProductSearch(request, accessToken, {
       selectedKeywords: buildSelectedKeywordsFromForm(formData, cats),
     });

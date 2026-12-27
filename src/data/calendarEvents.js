@@ -1,5 +1,8 @@
 // 온통청년 2026.10.05 기준 캘린더 화면 예시 데이터
-export const CALENDAR_REFERENCE_DATE = new Date();
+export const CALENDAR_REFERENCE_DATE = import.meta.env?.DEV && typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("mock") === "true"
+  ? new Date(2026, 9, 5)
+  : new Date();
 
 export const CALENDAR_PROGRAMS = [
   {

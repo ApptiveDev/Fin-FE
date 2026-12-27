@@ -7,6 +7,7 @@ import { SavingGoalModal } from "../components/MyPageEditModals";
 import { TopCard, ListItem } from "../components/ProductComponents";
 import {
   buildProductListFromResult,
+  buildNetReturnListFromResult,
   buildParkingProductListFromResult,
   buildDepositSavingsProductListFromResult,
   getActiveRecommendationResult,
@@ -60,6 +61,44 @@ export default function ProductList() {
   const navigate = useNavigate();
   const location = useLocation();
   const sectionListRef = useRef(null);
+  const [favorites, setFavorites] = useState([]);
+  const [favoriteError, setFavoriteError] = useState("");
+  const [favoriteNotice, setFavoriteNotice] = useState(null);
+  const [savingFavorite, setSavingFavorite] = useState(null);
+  useEffect(() => {
+    if (!accessToken) return;
+    const controller = new AbortController();
+    client.get("/favorites", { ...withAuth(accessToken), signal: controller.signal })
+      .then(({ data }) => setFavorites(data.items.map((item) => item.productPropertyId)))
+      .catch(() => { if (!controller.signal.aborted) setFavoriteError("찜 목록을 불러오지 못했어요."); });
+    return () => controller.abort();
+  }, [accessToken]);
+
+  const favoriteProps = (product) => {
+    const id = product.productPropertyId;
+    if (!id) return {};
+    const selected = isLoggedIn && favorites.includes(id);
+    return {
+      favorite: selected,
+      favoriteBusy: savingFavorite !== null,
+      onFavorite: async () => {
+        if (!accessToken) { setBlockedModalReason("login"); return; }
+        setSavingFavorite(id);
+        setFavoriteError("");
+        setFavoriteNotice(null);
+        try {
+          if (selected) await client.delete(`/favorites/${id}`, withAuth(accessToken));
+          else await client.post("/favorites", { productPropertyId: id }, withAuth(accessToken));
+          if (!selected && product.category === "정부 청년 상품") setFavoriteNotice(product.title);
+          setFavorites((items) => selected ? items.filter((value) => value !== id) : [...items, id]);
+        } catch {
+          setFavoriteError("찜 상태를 변경하지 못했어요. 다시 시도해 주세요.");
+        } finally {
+          setSavingFavorite(null);
+        }
+      },
+    };
+  };
   const mockMode = isMockMode();
   const mockCategory = new URLSearchParams(location.search).get("category") === "SHORT_TERM" ? "SHORT_TERM" : "LONG_TERM";
 
@@ -88,11 +127,10 @@ export default function ProductList() {
   const displayResult = baseDisplayResult;
 
   const isShortTerm = activeCategory === "SHORT_TERM";
-  // 실제 백엔드 응답으로 확인: 단기예치는 탭C가 단기 예·적금(로그인 시 실수령액 정렬 가능, 잠금 사유 있음),
-  // 탭D가 파킹통장(비로그인도 항상 열림, 스키마에 잠금 사유 필드 자체가 없음)이다.
-  const rateTabEnabled = isShortTerm
+  // 단기 예적금과 목돈 만들기 실수령액순은 로그인 상태와 서버의 탭 활성화 여부를 함께 확인한다.
+  const rateTabEnabled = isLoggedIn && (isShortTerm
     ? displayResult?.tabs?.tabCEnabled === true
-    : displayResult?.tabs?.tabBEnabled === true;
+    : displayResult?.tabs?.tabBEnabled === true);
   const rateTabDisabledReason = isShortTerm
     ? displayResult?.tabs?.tabCDisabledReason
     : displayResult?.tabs?.tabBDisabledReason;
@@ -109,7 +147,8 @@ export default function ProductList() {
   // 상품 상세에 들어갔다 돌아와도 보던 탭/필터/검색어가 그대로 보이도록 sessionStorage에서 복원한다.
   const [searchTerm, setSearchTerm] = useState(() => loadProductListView()?.searchTerm ?? "");
   const [activeTab, setActiveTab] = useState(() => loadProductListView()?.activeTab ?? SUITABILITY_TAB);
-  const [shortTermTab, setShortTermTab] = useState(() => loadProductListView()?.shortTermTab ?? PARKING_TAB);
+  const [savedShortTermTab, setShortTermTab] = useState(() => loadProductListView()?.shortTermTab ?? PARKING_TAB);
+  const shortTermTab = rateTabEnabled ? savedShortTermTab : PARKING_TAB;
   const [activeFilter, setActiveFilter] = useState(() => loadProductListView()?.activeFilter ?? "전체");
   useEffect(() => {
     saveProductListView({ searchTerm, activeTab, shortTermTab, activeFilter });
@@ -117,19 +156,23 @@ export default function ProductList() {
   const [blockedModalReason, setBlockedModalReason] = useState(null); // "login" | "profile" | null
   const effectiveActiveTab = !rateTabEnabled && activeTab === NET_RETURN_TAB ? SUITABILITY_TAB : activeTab;
   const SECTIONS = LONG_TERM_SECTIONS;
+  const isNetReturnTab = !isShortTerm && effectiveActiveTab === NET_RETURN_TAB;
+  const selectedTerm = displayResult?.selectedSaveTrm;
+  const termLabel = selectedTerm % 12 === 0 ? `${selectedTerm / 12}년` : `${selectedTerm}개월`;
+  const suitabilityProducts = useMemo(() => buildProductListFromResult(displayResult), [displayResult]);
   const recommendationProducts = useMemo(() => {
     if (isShortTerm) {
-      return shortTermTab === DEPOSIT_TAB
+      return rateTabEnabled && shortTermTab === DEPOSIT_TAB
         ? buildDepositSavingsProductListFromResult(displayResult)
         : buildParkingProductListFromResult(displayResult);
     }
-    return buildProductListFromResult(displayResult);
-  }, [displayResult, isShortTerm, shortTermTab]);
+    return isNetReturnTab ? buildNetReturnListFromResult(displayResult) : suitabilityProducts;
+  }, [displayResult, isShortTerm, shortTermTab, rateTabEnabled, isNetReturnTab, suitabilityProducts]);
 
   // eligibleProductCount: 백엔드가 조건 매칭을 검토한 전체 후보 상품 수.
   // recommendationProducts: 그중 조건을 충족해 실제로 추천 목록에 포함된 상품 수.
   // eligibleProductCount가 응답에 없으면 추천 개수를 총 개수로 대체해 미충족 0개로 표시한다.
-  const recommendationCount = displayResult ? recommendationProducts.length : null;
+  const recommendationCount = displayResult ? suitabilityProducts.filter((item) => item.category !== "청약 상품").length : null;
   // 서버의 eligibleProductCount는 "검토한 전체 후보 수"가 아니라 자격을 충족한 상품 수라서 추천된 상품 수와 같고,
   // 그대로 쓰면 "미충족 0개"가 된다. 서버가 전체 후보 수를 주기 전까지, 상품 이름 검색 API로 센 값을 임시로 쓴다.
   // 전체 상품 162개 중 파킹통장 45개(단기 예치 전용)를 뺀 117개가 목돈 만들기 후보다(2026-11-16 기준, 상품이 바뀌면 달라진다).
@@ -165,7 +208,7 @@ export default function ProductList() {
   };
 
   const goToProductDetail = (productId) => {
-    navigate(`/products/${productId}`, { state: { recommendationResult: displayResult } });
+    navigate(`/products/${productId}`, { state: { recommendationResult: displayResult, mockMode } });
   };
 
   const applyCategoryResult = (category, recommendation) => {
@@ -288,10 +331,8 @@ export default function ProductList() {
       const matchesFilter =
         activeFilter === "전체" || (product.filterTags ?? []).includes(activeFilter);
       return matchesSearch && matchesFilter;
-    }).sort((a, b) =>
-      effectiveActiveTab === SUITABILITY_TAB ? b.suitability - a.suitability : parseFloat(b.myRate) - parseFloat(a.myRate),
-    );
-  }, [activeFilter, effectiveActiveTab, recommendationProducts, searchTerm]);
+    });
+  }, [activeFilter, recommendationProducts, searchTerm]);
 
   // 목돈 만들기 - 적합도순의 시중은행 상품은 캡션 대신 "내가 받을 금리 연 n%" 알약을 보여준다.
   const getContributionCaption = (product) =>
@@ -299,8 +340,8 @@ export default function ProductList() {
       ? null
       : product.contributionCaption;
 
-  const topThree = processedProducts.slice(0, 3);
-  const remainingProducts = processedProducts.slice(3);
+  const topThree = isNetReturnTab ? [] : processedProducts.slice(0, 3);
+  const remainingProducts = processedProducts.slice(topThree.length);
 
   if (!displayResult) return null;
 
@@ -391,6 +432,7 @@ export default function ProductList() {
                     }`}
                   >
                     파킹통장
+                    <InfoIcon text="돈을 자유롭게 넣고 빼면서 하루 단위로 이자를 받는 통장이에요." />
                     {shortTermTab === PARKING_TAB && (
                       <span className="absolute inset-x-0 bottom-[-1.5px] h-[3px] bg-[#03BFA5]" />
                     )}
@@ -527,12 +569,14 @@ export default function ProductList() {
 
           <div className=" pt-0 bg-white">
 
+            {favoriteError && <p role="alert">{favoriteError}</p>}
             {/* TOP 3 */}
-            <div className="mb-6">
+            {!isNetReturnTab && <div className="mb-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {topThree.map((product, index) => (
                   <TopCard
                     key={product.id}
+                    {...favoriteProps(product)}
                     rank={index + 1}
                     title={product.title}
                     subtitle={product.subtitle}
@@ -553,7 +597,7 @@ export default function ProductList() {
                   />
                 ))}
               </div>
-            </div>
+            </div>}
 
             {/* 하단 세로형 분리 목록 */}
             {processedProducts.length === 0 ? (
@@ -562,7 +606,7 @@ export default function ProductList() {
               </div>
             ) : (
               <>
-                <button
+                {!isNetReturnTab && <button
                   type="button"
                   onClick={scrollToSectionList}
                   aria-label="목록 더보기"
@@ -571,13 +615,14 @@ export default function ProductList() {
                   <svg width="32" height="32" viewBox="0 0 53 53" fill="none" aria-hidden="true">
                     <path d="M15 21L26.5 32.5L38 21" stroke="#03BFA5" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                </button>
+                </button>}
                 <div ref={sectionListRef}>
                 {isShortTerm ? (
                   <div className="mt-4 divide-y-1 divide-[#D5D5D5] border-b border-[#D5D5D5]">
                     {remainingProducts.map((product) => (
                       <ListItem
                         key={product.id}
+                        {...favoriteProps(product)}
                         title={product.title}
                         subtitle={product.subtitle}
                         baseRate={product.baseRate}
@@ -598,7 +643,8 @@ export default function ProductList() {
                   const sectionProducts = remainingProducts.filter(p => p.category === sec.name);
                   if (sectionProducts.length === 0) return null;
 
-                  const isNetReturnTab = effectiveActiveTab === NET_RETURN_TAB;
+                  const government = sec.name === "정부 청년 상품";
+                  const hasMatchingTerm = sectionProducts.some((item) => item.saveTrm === selectedTerm);
 
                   return (
                     <section key={sec.name} className="mt-14 flex flex-col">
@@ -613,7 +659,13 @@ export default function ProductList() {
                         )}
                       </div>
 
-                      {isNetReturnTab && sec.name === "정부 청년 상품" && (
+                      {isNetReturnTab && selectedTerm && !government && (
+                        <p className="mt-4 text-[#606060]">선택한 기간({termLabel}) 상품만 보여드려요</p>
+                      )}
+                      {isNetReturnTab && selectedTerm && government && !hasMatchingTerm && (
+                        <p className="mt-4 text-[#606060]">{termLabel} 만기 정부 상품이 없어 다른 기간 상품을 보여드려요</p>
+                      )}
+                      {isNetReturnTab && government && (
                         <div className="mt-5 flex items-start gap-2 rounded-lg bg-[#FFF4E0] px-4 py-2 text-[16px] font-medium text-[#E63200]">
                           <span className="pt-0.5">⚠</span>
                           <p className="leading-relaxed">
@@ -626,8 +678,14 @@ export default function ProductList() {
 
                       <div className="mt-4 divide-y-1 divide-[#D5D5D5] border-b border-[#D5D5D5]">
                         {sectionProducts.map((product, index) => (
+                          <div key={product.id}>
+                            {isNetReturnTab && government && selectedTerm &&
+                              (index === 0 || (product.saveTrm === selectedTerm) !== (sectionProducts[index - 1].saveTrm === selectedTerm)) && (
+                                <h3 className="py-4 text-lg font-bold">{product.saveTrm === selectedTerm ? "선택한 기간 상품" : "다른 기간 상품"}</h3>
+                              )}
                           <ListItem
-                            key={product.id}
+                            {...favoriteProps(product)}
+                            netReturnDisplay={isNetReturnTab && !government ? product.netReturnDisplay : undefined}
                             title={product.title}
                             subtitle={product.subtitle}
                             baseRate={product.baseRate}
@@ -642,6 +700,7 @@ export default function ProductList() {
                             rank={isNetReturnTab ? index + 1 : undefined}
                             onClick={() => goToProductDetail(product.id)}
                           />
+                          </div>
                         ))}
                       </div>
                     </section>
@@ -665,6 +724,13 @@ export default function ProductList() {
         />
       )}
 
+      {favoriteNotice && (
+        <div role="status" className="fixed bottom-6 left-1/2 z-40 flex w-[min(94vw,540px)] -translate-x-1/2 items-center gap-4 rounded-xl bg-white p-5 shadow-lg">
+          <span className="flex-1">{favoriteNotice}의 모집 알림을 설정해 보세요.</span>
+          <button className="font-bold text-[#008875]" onClick={() => navigate("/mypage", { state: { activeTab: "liked" } })}>알림 설정</button>
+          <button aria-label="닫기" onClick={() => setFavoriteNotice(null)}>×</button>
+        </div>
+      )}
       {/* 모달 팝업 */}
       {blockedModalReason && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
