@@ -20,7 +20,32 @@ export async function deleteNotificationSetting(settingId, accessToken) {
 }
 
 export async function sendEmailVerification(email, accessToken) {
-  await client.post("/notifications/email/send-verification", { email }, withAuth(accessToken));
+  const res = await client.post("/notifications/email/send-verification", { email }, withAuth(accessToken));
+  return res.data;
+}
+
+export async function fetchNotificationState(accessToken) {
+  const auth = withAuth(accessToken);
+  const [settings, email, global, joined] = await Promise.all([
+    listNotificationSettings(accessToken),
+    client.get("/notifications/email", auth),
+    client.get("/notifications/global", auth),
+    client.get("/joined-products", auth),
+  ]);
+  return { settings, email: email.data, global: global.data, joined: joined.data };
+}
+
+export async function saveJoinedProduct(body, id, accessToken) {
+  if (id) await client.put(`/joined-products/${id}`, body, withAuth(accessToken));
+  else await client.post("/joined-products", body, withAuth(accessToken));
+}
+
+export async function deleteJoinedProduct(id, accessToken) {
+  await client.delete(`/joined-products/${id}`, withAuth(accessToken));
+}
+
+export async function setGlobalNotifications(enabled, accessToken) {
+  await client.put("/notifications/global", { enabled }, withAuth(accessToken));
 }
 
 const ERROR_MESSAGES = {
@@ -35,5 +60,5 @@ const ERROR_MESSAGES = {
 
 export function notificationErrorMessage(error) {
   const code = error?.response?.data?.code;
-  return ERROR_MESSAGES[code] || "잠시 후 다시 시도해 주세요.";
+  return ERROR_MESSAGES[code] || error?.response?.data?.message || "잠시 후 다시 시도해 주세요.";
 }

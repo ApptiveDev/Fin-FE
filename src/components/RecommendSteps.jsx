@@ -297,15 +297,7 @@ export function StepSavingPlan({ data, setData, cats, onPrev, onNext }) {
 }
 
 /* 2. 현재 신분 + 핵심 혜택 + 은행 우대 조건 */
-export function StepBenefits({ data, setData, cats, onPrev, onNext, nextLabel, bankRequired = true }) {
-  const [showKeywordAlert, setShowKeywordAlert] = useState(false);
-  const handleNext = () => {
-    if (bankRequired && !data.bankRelation?.length) {
-      setShowKeywordAlert(true);
-      return;
-    }
-    onNext();
-  };
+export function StepBenefits({ data, setData, cats, onPrev, onNext, nextLabel }) {
 
   return (
     <>
@@ -335,8 +327,6 @@ export function StepBenefits({ data, setData, cats, onPrev, onNext, nextLabel, b
           <FieldHeader
             title="은행 우대 조건"
             choice="(복수 선택)"
-            required={bankRequired}
-            requiredText={false}
             className="mb-[26px]"
           />
           <div className="flex flex-wrap gap-[13px] mb-12">
@@ -347,11 +337,8 @@ export function StepBenefits({ data, setData, cats, onPrev, onNext, nextLabel, b
             ))}
           </div>
         </div>
-        <NavButtons onPrev={onPrev} onNext={handleNext} nextLabel={nextLabel} isLast={false} />
+        <NavButtons onPrev={onPrev} onNext={onNext} nextLabel={nextLabel} isLast={false} />
       </StepLayout>
-      {showKeywordAlert && (
-        <KeywordAlertModal onClose={() => setShowKeywordAlert(false)} />
-      )}
     </>
   );
 }
@@ -584,7 +571,7 @@ export function StepHousing({ data, setData, onPrev, onNext, onSkip }) {
                 key={opt}
                 className={`flex h-[50px] min-w-[236px] items-center justify-center gap-3 rounded-full border cursor-pointer transition-all ${
                   isSelected 
-                    ? "border-brand bg-brand text-white" 
+                    ? "border-brand bg-brand text-white"
                     : "border-[#D9D9D9] bg-white text-ink hover:border-brand"
                 }`}
               >

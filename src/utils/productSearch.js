@@ -9,6 +9,8 @@ function collectDetailTargets(result) {
   const candidates = [
     ...(Array.isArray(result?.governmentRanked) ? result.governmentRanked : []),
     ...(Array.isArray(result?.bankRanked) ? result.bankRanked : []),
+    ...(result?.governmentRateRanked ?? []),
+    ...(result?.bankRateRanked ?? []),
     ...(Array.isArray(result?.subscriptionProducts) ? result.subscriptionProducts : []),
     // 단기 예·적금도 상품별 키워드(핵심 혜택/은행 우대)가 상세에 있어, 카드 태그를 상품에 맞게 보여주려면 필요하다.
     ...(Array.isArray(result?.depositSavingsProducts) ? result.depositSavingsProducts : []),
@@ -33,6 +35,7 @@ async function fetchProductDetailsOneByOne(targets, request, accessToken) {
         target.productId,
         {
           productPropertyId: target.productPropertyId ?? null,
+          category: request.category,
           options: request.options,
           detailedOptions: request.detailedOptions,
         },
@@ -64,7 +67,8 @@ async function fetchProductDetails(result, request, accessToken) {
               productId: target.productId,
               productPropertyId: target.productPropertyId ?? null,
             })),
-            options: request.options,
+            category: request.category,
+          options: request.options,
             detailedOptions: request.detailedOptions,
           },
           accessToken,

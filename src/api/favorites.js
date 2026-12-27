@@ -19,3 +19,8 @@ export async function addFavorite(productPropertyId, accessToken) {
 export async function deleteFavorite(productPropertyId, accessToken) {
   await client.delete(`/favorites/${productPropertyId}`, withAuth(accessToken));
 }
+
+export async function fetchFavoriteIds(accessToken) {
+  const res = await client.get("/favorites", withAuth(accessToken));
+  return res.data.items.map((item) => item.productPropertyId);
+}

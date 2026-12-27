@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AgreementItem from '../components/AgreementItem';
 import ContentModal from '../components/ContentModal';
+import { refreshAccessToken } from "../api/auth";
 import { fetchTerms, saveTermAgreements } from '../api/terms';
 
 function Agreement() {
-  const { accessToken, setUserRole } = useAuth();
+  const { accessToken, setUserRole, setAccessToken } = useAuth();
   const navigate = useNavigate();
   const [terms, setTerms] = useState([]);
   const [checks, setChecks] = useState({ age: false });
@@ -59,6 +60,7 @@ function Agreement() {
       const data = await saveTermAgreements(agreements, accessToken);
       if (data?.userRole) setUserRole(data.userRole);
 
+      setAccessToken(await refreshAccessToken());
       navigate('/introduce', { replace: true });
     } catch (e) {
       console.error(e);

@@ -1,6 +1,16 @@
-import { contributionDisplayValue } from "../utils/recommendationResult";
+function FavoriteButton({ favorite, favoriteBusy, onFavorite }) {
+  if (!onFavorite) return null;
+  return (
+    <button type="button" aria-pressed={favorite} aria-label={favorite ? "찜 해제" : "찜하기"}
+      disabled={favoriteBusy} className="absolute right-3 top-3 text-2xl text-[#03BFA5]"
+      onClick={(event) => { event.stopPropagation(); onFavorite(); }}>
+      {favorite ? "♥" : "♡"}
+    </button>
+  );
+}
 
 function handleCardKeyDown(event, onClick) {
+  if (event.target !== event.currentTarget) return;
   if (!onClick) return;
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
@@ -87,6 +97,7 @@ export function TopCard({
   ratePillLabel = "내가 받을 수 있는 금리",
   ratePillValue,
   netReturnDisplay,
+  favorite, favoriteBusy, onFavorite,
 }) {
   const rateStats = getRateStats({ netReturnDisplay, isLoggedIn, myRate, baseRate, maxRate });
   const rateTextSize = topCardRateTextSize(rateStats.left.value, rateStats.right.value);
@@ -94,11 +105,8 @@ export function TopCard({
   const ratePillActive = ratePillValue !== undefined ? true : isLoggedIn;
   const ratePillDisplay = ratePillValue !== undefined ? ratePillValue : (isLoggedIn ? `연 ${myRate}%` : "연 ??? %");
   const isInteractive = Boolean(onClick);
-  const displayedContributionRate = contributionDisplayValue(contributionRate, isLoggedIn);
-  const displayedMaturityContribution = contributionDisplayValue(
-    maturityContribution,
-    isLoggedIn,
-  );
+  const displayedContributionRate = contributionRate;
+  const displayedMaturityContribution = maturityContribution;
 
   return (
     <div
@@ -106,12 +114,13 @@ export function TopCard({
       tabIndex={isInteractive ? 0 : undefined}
       onClick={onClick}
       onKeyDown={(event) => handleCardKeyDown(event, onClick)}
-      className={`px-13 py-8 bg-white rounded-xl border-[2px] shadow-sm flex flex-col justify-between min-h-[380px] w-full min-w-0 transition-all ${
+      className={`relative px-13 py-8 bg-white rounded-xl border-[2px] shadow-sm flex flex-col justify-between min-h-[380px] w-full min-w-0 transition-all ${
         isInteractive ? "hover:shadow-md cursor-pointer" : ""
       } ${
         isBest ? "border-brand" : "border-[#E0DFDF] hover:border-brand"
       }`}
     >
+      <FavoriteButton {...{ favorite, favoriteBusy, onFavorite }} />
       <div>
         <h3 className="text-[26px] font-semibold text-brand mb-2">TOP {rank}</h3>
         <div className="flex gap-1.5 mb-5 flex-wrap">
@@ -193,15 +202,13 @@ export function ListItem({
   ratePillLabel = "내가 받을 금리",
   ratePillValue,
   netReturnDisplay,
+  favorite, favoriteBusy, onFavorite,
 }) {
   const rateStats = getRateStats({ netReturnDisplay, isLoggedIn, myRate, baseRate, maxRate });
   const isContribution = variant === "contribution";
   const isInteractive = Boolean(onClick);
-  const displayedContributionRate = contributionDisplayValue(contributionRate, isLoggedIn);
-  const displayedMaturityContribution = contributionDisplayValue(
-    maturityContribution,
-    isLoggedIn,
-  );
+  const displayedContributionRate = contributionRate;
+  const displayedMaturityContribution = maturityContribution;
   const ratePillActive = ratePillValue !== undefined ? true : isLoggedIn;
   const ratePillDisplay = ratePillValue !== undefined ? ratePillValue : `연 ${isLoggedIn ? `${myRate}%` : "???%"}`;
 
@@ -211,10 +218,11 @@ export function ListItem({
       tabIndex={isInteractive ? 0 : undefined}
       onClick={onClick}
       onKeyDown={(event) => handleCardKeyDown(event, onClick)}
-      className={`px-2 py-[20px] bg-white flex flex-col lg:flex-row lg:items-center justify-between transition-all gap-4 ${
+      className={`relative px-2 py-[20px] pr-12 bg-white flex flex-col lg:flex-row lg:items-center justify-between transition-all gap-4 ${
         isInteractive ? "cursor-pointer" : ""
       }`}
     >
+      <FavoriteButton {...{ favorite, favoriteBusy, onFavorite }} />
       <div className={`grid ${rank !== undefined ? "grid-cols-[28px_1fr] gap-x-10" : "grid-cols-1"}`}>
         <div className={`${rank !== undefined ? "col-start-2" : "col-start-1"} row-start-1 flex gap-2 mb-2 flex-wrap`}>
           {visibleCardTags(tags).map((tag, i) => (

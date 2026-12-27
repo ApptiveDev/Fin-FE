@@ -1,6 +1,8 @@
+import { fetchCalendar } from "../api/calendar";
+import { getNotificationDates } from "../utils/calendarNotifications";
 import JoinedProducts from "../components/JoinedProducts";
 import AccountSection from "../components/AccountSection";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import useMyPage, { findCategoryOptions } from "../hooks/UseMyPage";
 import EditFieldModal from "../components/MyPageEditModals";
@@ -18,13 +20,12 @@ import { dropCachedRecommendation } from "../utils/recommendationResult";
 import { keywordLabel } from "../utils/productLabels";
 import CalendarAlertButton from "../components/CalendarAlertButton";
 import AlertSetupModal from "../components/AlertSetupModal";
-import useNotifications, { getNotificationBlockReason } from "../hooks/UseNotifications";
-import { notificationErrorMessage } from "../api/notifications";
 import {
   formatNotificationDate,
   getNotificationDday,
   getUpcomingNotifications,
 } from "../utils/calendarNotifications";
+import useNotifications from "../hooks/UseNotifications";
 import "../components/CalendarAlertButton.css";
 import { isMockMode } from "../utils/devMode";
 
@@ -96,16 +97,16 @@ function Tabs({ active, onChange, likedCount }) {
   );
 }
 
-function AlertsTab({ alertState, onPausedChange, onSetup, onOff, onEmailEdit, onDetails }) {
+function AlertsTab({ alertState, error, busy, onPause, onSetup, onOff, onEmailEdit, onDetails }) {
   const [upcomingFilter, setUpcomingFilter] = useState("all");
-  const subscriptions = alertState.subscriptions.filter((item) => item.status !== "off");
+  const subscriptions = alertState.subscriptions;
   const upcoming = getUpcomingNotifications(alertState).slice(0, 10);
   const filteredSubscriptions = subscriptions.filter((item) => upcomingFilter === "all" || item.type === "deadline");
 
   const subscriptionProgram = (item) => ({
     ...item,
-    id: item.programId,
-    productId: item.targetId,
+    id: item.productId,
+    productId: item.productId,
     startDate: item.type === "start" ? item.eventDate : undefined,
     endDate: item.type === "start" ? undefined : item.eventDate,
     plannedDate: item.type === "start" ? item.eventDate : undefined,
@@ -113,20 +114,22 @@ function AlertsTab({ alertState, onPausedChange, onSetup, onOff, onEmailEdit, on
 
   return (
     <section className="b2-my-alerts">
-      <div className="b2-my-alerts-notice">마감 일정은 7일 · 3일 · 1일 전 오전 9시에 이메일로 알려드려요. 시작·만기 알림은 준비 중이에요.</div>
+      <div className="b2-my-alerts-notice">시작·마감·만기 알림을 오전 9시에 이메일로 보내드려요. 이메일 인증을 완료해야 발송됩니다.</div>
+      {error && <p role="alert">{error}</p>}
 
       <section className="b2-my-alerts-section">
         <div className="b2-alert-toggle-row">
           <div>
             <h2>알림 받는 곳</h2>
-            <div className="b2-alert-recipient"><span>✉</span>{alertState.email || "등록된 이메일이 없어요"}<span className={`b2-email-status${alertState.emailVerified ? " is-verified" : ""}`}>{alertState.email ? (alertState.emailVerified ? "인증 완료" : "인증 대기") : ""}</span><button type="button" onClick={onEmailEdit}>{alertState.email ? "변경" : "등록"}</button></div>
-            {alertState.pendingEmail && <p className="b2-email-pending">변경할 이메일 인증 대기 · {alertState.pendingEmail}</p>}
+            <div className="b2-alert-recipient"><span>✉</span>{alertState.email || "등록된 이메일이 없어요"}<span className="b2-email-status">{alertState.emailVerified ? "인증 완료" : "미인증"}</span><button type="button" onClick={onEmailEdit}>이메일 변경 · 인증</button></div>
+            {alertState.pendingEmail && <p>{alertState.pendingEmail} 인증 대기 중</p>}
             <div className="b2-alert-channel-note"><span>웹 푸시 · 준비 중</span><span>카카오 알림톡 · 준비 중</span></div>
           </div>
-          <label>전체 알림 <button type="button" aria-label="전체 알림 일시정지" className={`b2-alert-toggle${!alertState.paused ? " is-on" : ""}`} onClick={() => {
+          <label>전체 알림 <button type="button" disabled={busy} aria-label={alertState.paused ? "모든 알림 켜기" : "모든 알림 끄기"} className={`b2-alert-toggle${!alertState.paused ? " is-on" : ""}`} onClick={() => {
             const nextPaused = !alertState.paused;
             if (nextPaused && !window.confirm("모든 알림을 일시정지할까요? 일시정지 중 지난 일정 알림은 나중에 다시 보내지 않아요.")) return;
-            onPausedChange(nextPaused);
+            if (!nextPaused && !window.confirm("전체 알림 발송을 다시 시작할까요?")) return;
+            onPause(nextPaused);
           }} /></label>
         </div>
       </section>
@@ -153,8 +156,7 @@ function AlertsTab({ alertState, onPausedChange, onSetup, onOff, onEmailEdit, on
             <strong>{item.name}</strong>
             <small>{item.period || item.institution}</small>
             <div className="b2-subscription-meta"><span>자동 알림</span>{(item.sendDates || []).map((date) => <span key={`${item.id}-${date.date}`}>{date.offset === 0 ? "당일" : `D-${date.offset}`}</span>)}</div>
-            {item.status === "pending" && <p className="b2-subscription-pending">인증이 완료되면 알림을 보내드려요.</p>}
-            <div className="b2-subscription-actions"><button type="button" className="b2-subscription-details" onClick={() => onDetails(program)}>{item.tier === 2 ? "온통청년 보기 ↗" : "상세 보기"}</button><CalendarAlertButton compact notification={item} notificationState={notificationState} onSetup={() => onSetup(program)} onTurnOff={() => onOff(item.id)} onResend={() => {}} /></div>
+            <div className="b2-subscription-actions"><button type="button" className="b2-subscription-details" onClick={() => onDetails(program)}>상세 보기</button><CalendarAlertButton compact notification={item.status === "active" ? item : null} notificationState={notificationState} dates={item.sendDates || []} onSetup={() => onSetup(item)} onTurnOff={() => onOff(item.id)} disabled={busy} /></div>
           </article>;
         })}</div> : <p className="b2-subscription-empty">설정해둔 알림이 없어요. 캘린더에서 관심 있는 일정의 알림을 켜보세요.</p>}
       </section>
@@ -169,7 +171,7 @@ function AlertsTab({ alertState, onPausedChange, onSetup, onOff, onEmailEdit, on
 function isGovernmentItem(item) {
   const metrics = item.metrics || {};
   return (
-    item.sourceCode === "GOV" ||
+    ["GOV", "ONTONG"].includes(item.sourceCode) ||
     Boolean(item.excludeFromRateComparison) ||
     metrics.contributionYieldRate != null ||
     metrics.expectedMaturityAmount != null
@@ -202,6 +204,7 @@ function mapFavoriteItem(item) {
     myRate: !isContribution && metrics.achievableRate != null ? metrics.achievableRate.toFixed(1) : null,
     applyUrl: item.applyUrl,
     endDate: item.endDate || item.applicationEndDate,
+    startDate: item.startDate || item.applicationStartDate,
     tier: 1,
   };
 }
@@ -275,7 +278,11 @@ function LikedCard({ product, onRemove, onViewDetails, onNotify }) {
         >
           상세 보기
         </button>
-        <button type="button" onClick={() => onNotify(product)} className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-xl bg-brand text-[16px] font-semibold text-white hover:bg-[#02A892]">알림 보기</button>
+        {product.isContribution ? <button type="button" onClick={() => onNotify(product)} className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-xl bg-[#03BFA5] text-[16px] font-semibold text-white hover:bg-[#02A892]">{product.notification ? "알림 받는 중" : "알림 받기"}</button> :
+          product.joined ? <span className="flex flex-1 items-center justify-center font-semibold text-[#008875]">
+            가입함 · 만기 {getNotificationDday(product.joined.maturityDate, new Date())}
+          </span> : <button type="button" className="flex-1 rounded-xl bg-[#03BFA5] text-white"
+            onClick={() => window.dispatchEvent(new CustomEvent("fin:register-product", { detail: product.id }))}>가입했어요</button>}
       </div>
     </article>
   );
@@ -370,11 +377,18 @@ function EmptyLikedState({ onGoRecommend }) {
   );
 }
 
-function LikedTab({ favorites, showComparisonNotice, onRemove, onGoRecommend, onViewDetails, onRegister, onNotify }) {
-  const mappedProducts = useMemo(() => favorites.map(mapFavoriteItem), [favorites]);
+function LikedTab({ favorites, showComparisonNotice, onRemove, onGoRecommend, onViewDetails, notifications, onNext, onNotify }) {
+  const mappedProducts = favorites.map((item) => {
+    const product = mapFavoriteItem(item);
+    const notification = notifications.state.subscriptions.find((alert) =>
+      alert.productId === product.productId && alert.status === "active" && alert.type !== "maturity" && alert.sendDates.length
+    );
+    const joined = notifications.state.joined?.find((entry) => entry.productPropertyId === product.id) ?? item.joinedProduct;
+    return { ...product, notification, joined };
+  });
 
   if (favorites.length === 0) {
-    return <><EmptyLikedState onGoRecommend={onGoRecommend} /><JoinedProducts favorites={favorites} onRegister={onRegister} onRecommend={onGoRecommend} /></>;
+    return <><EmptyLikedState onGoRecommend={onGoRecommend} /><JoinedProducts favorites={favorites} notifications={notifications} onRecommend={onNext} /></>;
   }
 
   return (
@@ -397,7 +411,7 @@ function LikedTab({ favorites, showComparisonNotice, onRemove, onGoRecommend, on
       <p className="mt-7 text-center text-[14px] text-[#626866]">
         Y-Fin은 해당 상품의 판매·중개 주체가 아니며, 신청은 기관 공식 페이지에서 진행됩니다.
       </p>
-      <JoinedProducts favorites={favorites} onRegister={onRegister} onRecommend={onGoRecommend} />
+      <JoinedProducts favorites={favorites} notifications={notifications} onRecommend={onNext} />
     </section>
   );
 }
@@ -749,11 +763,32 @@ export default function MyPage() {
   const [mockSavingsGoals, setMockSavingsGoals] = useState(MOCK_SAVINGS_GOALS);
   const notifications = useNotifications();
   const alertState = notifications.state;
+  const { profile, categories, optionTagsByCategory, favorites, showComparisonNotice, loading, updateProfile, removeFavorite } =
+    useMyPage();
+  const [rounds, setRounds] = useState([]);
+  const linkedFavorites = useMemo(() => favorites.map((item) => {
+    if (item.productId != null || !isGovernmentItem(item)) return item;
+    const matches = rounds.filter((round) => round.tier === 1 && round.name === item.productName);
+    const ids = new Set(matches.map((round) => round.productId));
+    return ids.size === 1 ? { ...item, productId: matches[0].productId } : item;
+  }), [favorites, rounds]);
+  useEffect(() => {
+    if (!accessToken || activeTab !== "liked") return;
+    const controller = new AbortController();
+    const from = new Date();
+    const to = new Date();
+    to.setFullYear(to.getFullYear() + 1);
+    const params = { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+    fetchCalendar(params, accessToken)
+      .then(({ programs }) => { if (!controller.signal.aborted) setRounds(programs); })
+      .catch(() => { if (!controller.signal.aborted) setRounds([]); });
+    return () => controller.abort();
+  }, [accessToken, activeTab]);
   const [alertSetup, setAlertSetup] = useState(null);
   const [alertEmail, setAlertEmail] = useState("");
   const [alertEmailError, setAlertEmailError] = useState("");
-  const { profile, categories, optionTagsByCategory, favorites, showComparisonNotice, loading, updateProfile, removeFavorite } =
-    useMyPage();
+
+
 
   const handleSaveField = async (patch) => {
     const result = await updateProfile(patch);
@@ -801,34 +836,26 @@ export default function MyPage() {
     }
   };
 
-  const subscribeProgram = async (program, verificationEmail) => {
-    try {
-      await notifications.subscribe(program);
-      if (verificationEmail) window.alert(`${verificationEmail}로 인증 메일을 보냈어요. 인증을 완료하면 알림이 시작돼요.`);
-    } catch (error) {
-      window.alert(notificationErrorMessage(error));
+  const handleFavoriteAlert = async (product) => {
+    if (product.notification) { setActiveTab("alerts"); return; }
+    const round = rounds.find((item) => item.tier === 1 && item.productId === product.productId &&
+      (getNotificationDates(item, "start").length || getNotificationDates(item, "deadline").length));
+    const program = { ...product, ...round, name: product.title };
+    const type = getNotificationDates(program, "start").length ? "start" : "deadline";
+    if (!program.productId || !getNotificationDates(program, type).length) {
+      setAlertEmailError("알림을 받을 수 있는 모집 일정이 없어요.");
+      return;
     }
+    setAlertEmailError("");
+    if (alertState.emailVerified && alertState.email) {
+      await notifications.subscribe(program, type);
+      return;
+    }
+    setAlertEmail(alertState.email);
+    setAlertSetup({ ...program, type });
   };
 
-  // 마감 알림 설정을 시작한다. 이메일 인증 전이면 이메일 입력 모달을 먼저 연다.
-  const handleAlertSetup = (program) => {
-    const blockReason = getNotificationBlockReason(program, "deadline");
-    if (blockReason) {
-      window.alert(blockReason);
-      return;
-    }
-    if (alertState.subscriptions.length >= 30) {
-      window.alert("알림은 최대 30건까지 설정할 수 있어요.");
-      return;
-    }
-    if (alertState.emailVerified) {
-      subscribeProgram(program);
-      return;
-    }
-    setAlertSetup({ ...program, type: "deadline" });
-    setAlertEmail(alertState.email);
-    setAlertEmailError("");
-  };
+  const handleAlertSetup = (subscription) => notifications.toggle(subscription.id);
 
   const handleAlertSetupSubmit = async (event) => {
     event.preventDefault();
@@ -837,35 +864,18 @@ export default function MyPage() {
       setAlertEmailError("이메일 주소를 확인해 주세요.");
       return;
     }
-    try {
-      await notifications.requestVerification(email);
-    } catch (error) {
-      setAlertEmailError(notificationErrorMessage(error));
-      return;
+    const result = alertSetup.type === "email"
+      ? await notifications.sendVerification(email)
+      : await notifications.subscribe(alertSetup, alertSetup.type, email);
+    if (alertSetup.type === "email" ? result : result.saved) {
+      setAlertSetup(null);
+      setAlertEmailError("");
     }
-    const target = alertSetup;
-    setAlertSetup(null);
-    if (target.type === "email") {
-      window.alert(`${email}로 인증 메일을 보냈어요. 인증을 완료하면 이 주소로 알림을 받아요.`);
-      return;
-    }
-    await subscribeProgram(target, email);
+    else setAlertEmailError("");
   };
 
-  const handleAlertOff = async (subscriptionId) => {
-    try {
-      await notifications.remove(subscriptionId);
-    } catch (error) {
-      window.alert(notificationErrorMessage(error));
-    }
-  };
-
-  const handleAlertPausedChange = async (nextPaused) => {
-    try {
-      await notifications.setPaused(nextPaused);
-    } catch (error) {
-      window.alert(notificationErrorMessage(error));
-    }
+  const handleAlertOff = (subscriptionId) => {
+    notifications.toggle(subscriptionId);
   };
 
   return (
@@ -881,21 +891,16 @@ export default function MyPage() {
           {loading ? (
             <p className="py-24 text-center text-[#8A8A8A]">불러오는 중이에요...</p>
           ) : activeTab === "liked" ? (
+            <>
+            {(alertEmailError || resubmitError || notifications.error) && <p role="alert">{alertEmailError || resubmitError || notifications.error}</p>}
             <LikedTab
-              favorites={favorites}
+              favorites={linkedFavorites}
               showComparisonNotice={showComparisonNotice}
               onRemove={removeFavorite}
               onGoRecommend={() => navigate("/recommend")}
-              onNotify={(product) => {
-                if (!product.endDate) {
-                  window.alert("이 상품의 모집 일정이 아직 연결되지 않았어요. 캘린더에서 일정을 확인해 주세요.");
-                  return;
-                }
-                handleAlertSetup({ ...product, id: product.productId ?? product.id, productId: product.productId ?? product.id, name: product.title });
-              }}
-              onRegister={() => {
-                // 만기 알림은 서버가 아직 지원하지 않아 가입 상품 등록만 저장한다.
-              }}
+              onNotify={handleFavoriteAlert}
+              notifications={notifications}
+              onNext={handleResubmit}
               onViewDetails={(product) => {
                 if (product.productId != null) {
                   navigate(`/products/${product.productId}`);
@@ -904,18 +909,21 @@ export default function MyPage() {
                 }
               }}
             />
+            </>
           ) : activeTab === "alerts" ? (
             <AlertsTab
               alertState={alertState}
-              onPausedChange={handleAlertPausedChange}
+              error={notifications.error}
+              busy={notifications.busy}
+              onPause={notifications.setPaused}
               onSetup={handleAlertSetup}
               onOff={handleAlertOff}
               onEmailEdit={() => {
                 setAlertSetup({ type: "email", name: "알림 받을 이메일" });
-                setAlertEmail(alertState.pendingEmail || alertState.email);
+                setAlertEmail(alertState.email);
                 setAlertEmailError("");
               }}
-              onDetails={(program) => program.tier === 2 ? window.open("https://www.youthcenter.go.kr", "_blank", "noopener,noreferrer") : navigate(program.productId != null ? `/products/${program.productId}` : "/recommend")}
+              onDetails={(program) => navigate(`/products/${program.productId}`)}
             />
           ) : (
             <>
@@ -946,7 +954,7 @@ export default function MyPage() {
           onSaveGoal={handleSaveSavingsGoal}
         />
       )}
-      {alertSetup && <AlertSetupModal program={alertSetup} type={alertSetup.type} email={alertEmail} emailError={alertEmailError} onEmailChange={(value) => { setAlertEmail(value); setAlertEmailError(""); }} onSubmit={handleAlertSetupSubmit} onClose={() => setAlertSetup(null)} />}
+      {alertSetup && <AlertSetupModal program={alertSetup} type={alertSetup.type} email={alertEmail} emailError={alertEmailError || notifications.error} onEmailChange={(value) => { setAlertEmail(value); setAlertEmailError(""); }} onSubmit={handleAlertSetupSubmit} onClose={() => setAlertSetup(null)} />}
     </div>
   );
 }

@@ -263,6 +263,17 @@ function BankRateSummary({ product, isLoggedIn }) {
   const baseRate = product.baseRateDisplay || `${product.baseRate}%`;
   const maxRate = product.maxRateDisplay || `${product.maxRate}%`;
   const isParkingAccount = product.category === "파킹통장";
+  if (product.category === "단기 예·적금") {
+    return (
+      <div className="rounded-xl border border-[#D5D5D5] p-7 text-center">
+        <p>내가 받을 금리</p>
+        <strong className="text-2xl">연 {isLoggedIn ? product.myRate : "???"}%</strong>
+        <p className="mt-4">예상 세후 실수령액</p>
+        <strong className="text-3xl text-[#03BFA5]">{isLoggedIn && product.netReturnDisplay || "??? 원"}</strong>
+        <p className="mt-3">{product.contributionCaption}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-[238px] w-full max-w-[620px] flex-col items-center justify-center rounded-[10px] border border-[#D5D5D5] px-6 py-8 lg:px-[28px] lg:py-[32px]">
@@ -321,7 +332,7 @@ function ContributionSummary({ product }) {
 }
 
 function ProductSummary({ product, isBankProduct, isLoggedIn }) {
-  return isBankProduct ? <BankRateSummary product={product} isLoggedIn={isLoggedIn} /> : <ContributionSummary product={product} />;
+  return isBankProduct || product.category === "단기 예·적금" ? <BankRateSummary product={product} isLoggedIn={isLoggedIn} /> : <ContributionSummary product={product} />;
 }
 
 function ApplicationFallbackModal({ product, onClose, onOpenInstitutionPage }) {
@@ -567,7 +578,7 @@ export default function ProductDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const storedResult = useMemo(
-    () => getActiveRecommendationResult(location),
+    () => location.state?.directProduct ? null : getActiveRecommendationResult(location),
     [location],
   );
   // 단기 예치(파킹통장, 단기 예·적금) 상품은 검색 응답에 상세가 없어서, 상세 화면에 들어올 때 따로 불러와 합친다.
@@ -577,15 +588,20 @@ export default function ProductDetail() {
     if (!storedResult || !extra) return storedResult;
     return { ...storedResult, productDetails: [...(storedResult.productDetails || []), extra] };
   }, [storedResult, lazyDetails, productId]);
-  const product = useMemo(
+  const cachedProduct = useMemo(
     () => findProductViewById(recommendationResult, productId),
     [recommendationResult, productId],
   );
+  const [directDetail, setDirectDetail] = useState(null);
+  const [detailError, setDetailError] = useState(null);
+  const [detailRetry, setDetailRetry] = useState(0);
+  const product = cachedProduct || (String(directDetail?.productId) === productId
+    ? findProductViewById({ productDetails: [directDetail] }, productId) : null);
   const { accessToken } = useAuth();
 
   const pendingShortTermItem = useMemo(
-    () => (lazyDetails[productId] ? null : shortTermNeedsDetail(storedResult, productId)),
-    [storedResult, lazyDetails, productId],
+    () => (location.state?.mockMode || lazyDetails[productId] ? null : shortTermNeedsDetail(storedResult, productId)),
+    [storedResult, lazyDetails, productId, location.state?.mockMode],
   );
   useEffect(() => {
     if (!pendingShortTermItem) return undefined;
@@ -624,10 +640,13 @@ export default function ProductDetail() {
   const [rightPanelOffset, setRightPanelOffset] = useState(0);
 
   useEffect(() => {
-    if (!recommendationResult) {
-      navigate("/recommend", { replace: true });
-    }
-  }, [recommendationResult, navigate]);
+    if (cachedProduct) return;
+    const controller = new AbortController();
+    fetchProductDetail(productId, {}, accessToken)
+      .then((response) => { if (!controller.signal.aborted) { setDirectDetail(response); setDetailError(null); } })
+      .catch((error) => { if (!controller.signal.aborted) setDetailError({ productId, message: error.response?.data?.message || "상품 정보를 불러오지 못했어요." }); });
+    return () => controller.abort();
+  }, [accessToken, cachedProduct, productId, detailRetry]);
 
   // "기본금리/최고금리" 카드가 왼쪽 "상품 안내" 카드와 같은 높이에서 시작하도록,
   // 태그 줄바꿈/제목 줄바꿈 등으로 달라지는 왼쪽 헤더 영역의 실제 높이를 측정해 오른쪽 패널에 반영한다.
@@ -669,7 +688,8 @@ export default function ProductDetail() {
     };
   }, [accessToken, product?.productPropertyId]);
 
-  if (!recommendationResult) return null;
+  if (!product && detailError?.productId !== productId) return <p className="py-24 text-center" role="status">상품 정보를 불러오는 중이에요.</p>;
+  if (!product && detailError?.productId === productId) return <div className="py-24 text-center" role="alert">{detailError.message}<button onClick={() => { setDetailError(null); setDetailRetry((value) => value + 1); }}>다시 시도</button></div>;
 
   if (!product) {
     return (
@@ -726,7 +746,7 @@ export default function ProductDetail() {
           />
           <RightPanel
             product={product}
-            onEditRate={() => navigate(`/products/${product.id}/calculator`)}
+            onEditRate={() => navigate(`/products/${product.id}/calculator`, { state: location.state })}
             onApply={handleApplication}
             onFavorite={handleFavorite}
             isLoggedIn={Boolean(accessToken)}

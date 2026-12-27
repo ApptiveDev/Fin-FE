@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { MOCK_PROFILE, MOCK_OPTION_CATEGORIES, MOCK_FAVORITES } from "../data/mypage";
-import { buildRecommendationRequestFromProfile, findCategoryByGroup, normalizeCategoryName } from "../utils/recommendationPayload";
+import { buildProfileUpdateFromRequest, buildRecommendationRequestFromProfile, findCategoryByGroup, normalizeCategoryName } from "../utils/recommendationPayload";
 import { fetchFavorites, deleteFavorite } from "../api/favorites";
 import { fetchProfile, overwriteProfile } from "../api/profile";
 import { fetchCategories } from "../api/categories";
@@ -146,11 +146,29 @@ export default function useMyPage() {
       setLoading(true);
       setError(null);
       try {
-        const [profileData, categoriesData] = await Promise.all([
-          fetchProfile(accessToken),
+        const guest = sessionStorage.getItem("fin-guest-recommendation");
+        const [savedProfile, categoriesData] = await Promise.all([
+          fetchProfile(accessToken).catch((error) => {
+            if (guest && error.response?.status === 404) return {};
+            throw error;
+          }),
           fetchCategories(accessToken),
         ]);
         if (cancelled) return;
+        let profileData = savedProfile;
+        if (guest && !profileData.selectedOptionIds?.length &&
+            !profileData.depositAmount && !profileData.monthlySavingsGoal) {
+          const guestProfile = buildProfileUpdateFromRequest(JSON.parse(guest));
+          const patch = {
+            selectedOptionIds: guestProfile.selectedOptionIds,
+            monthlySavingsGoal: guestProfile.monthlySavingsGoal,
+            depositAmount: guestProfile.depositAmount,
+          };
+          await overwriteProfile(buildProfileRequestBody(profileData, patch), accessToken);
+          profileData = await fetchProfile(accessToken);
+        }
+        if (cancelled) return;
+        sessionStorage.removeItem("fin-guest-recommendation");
         setProfile(profileData);
         setCategories(categoriesData || []);
 
