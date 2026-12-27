@@ -1,17 +1,60 @@
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { markEmailVerified } from "../utils/emailVerification";
+import { fetchMyAccount } from "../api/account";
 
+// 인증 메일의 링크(GET /notifications/email/verify)가 성공하면 서버가 이 페이지로 302 이동시킨다.
+// 인증이 끝나면 회원 이메일이 인증한 주소로 바뀌므로, 로그인 상태라면 /user/me로 바뀐 이메일을 보여준다.
 export default function VerifySuccess() {
-  const { accessToken } = useAuth();
+  const navigate = useNavigate();
+  const { accessToken, isInitialized } = useAuth();
+  const [email, setEmail] = useState("");
+
+  useEffect(() => {
+    if (!isInitialized || !accessToken) return undefined;
+    let cancelled = false;
+    fetchMyAccount(accessToken)
+      .then((account) => {
+        if (cancelled) return;
+        const verifiedEmail = account.email || "";
+        setEmail(verifiedEmail);
+        // 서버에 인증 여부 조회 API가 없어, 이 브라우저에서 인증된 이메일을 기억해 둔다.
+        if (verifiedEmail) markEmailVerified(verifiedEmail);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [accessToken, isInitialized]);
 
   return (
-    <main className="mx-auto flex min-h-[65vh] max-w-xl flex-col items-center justify-center px-6 text-center">
-      <span className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#E0F8F4] text-3xl text-[#03BFA5]" aria-hidden="true">✓</span>
-      <h1 className="text-3xl font-bold text-[#202020]">이메일 인증 링크를 확인했어요</h1>
-      <p className="mt-4 text-[#626875]">인증 메일의 링크를 통해 이 페이지로 이동했다면 인증이 완료됐습니다. 내 알림에서 설정한 일정을 확인해 주세요.</p>
-      <Link className="mt-8 rounded-xl bg-[#03BFA5] px-8 py-3 font-semibold text-white" to={accessToken ? "/mypage" : "/login"} state={accessToken ? { activeTab: "alerts" } : undefined}>
-        {accessToken ? "내 알림 확인하기" : "로그인하기"}
-      </Link>
+    <main className="flex min-h-[70vh] items-center justify-center bg-brand-tint px-6 py-20">
+      <section className="w-full max-w-[520px] rounded-[24px] bg-white px-10 py-14 text-center shadow-[0_8px_30px_rgba(3,191,165,0.12)]">
+        <div className="mx-auto mb-6 flex h-[72px] w-[72px] items-center justify-center rounded-full bg-brand-tint text-[36px] text-brand" aria-hidden="true">✓</div>
+        <h1 className="text-[28px] font-bold">이메일 인증이 완료됐어요</h1>
+        {email && <p className="mt-3 text-[18px] font-medium text-brand">{email}</p>}
+        <p className="mt-4 text-[16px] leading-relaxed text-muted">
+          이제 설정해 둔 알림을 이 이메일로 받을 수 있어요.<br />
+          알림은 매일 오전 9시에 발송돼요.
+        </p>
+        <div className="mt-10 flex flex-col gap-3">
+          <button
+            type="button"
+            className="h-[56px] rounded-[14px] bg-brand text-[18px] font-semibold text-white"
+            onClick={() => navigate("/calendar")}
+          >
+            캘린더로 이동
+          </button>
+          {accessToken && (
+            <button
+              type="button"
+              className="h-[56px] rounded-[14px] border-2 border-brand bg-white text-[18px] font-semibold text-brand"
+              onClick={() => navigate("/mypage", { state: { activeTab: "alerts" } })}
+            >
+              내 알림 보기
+            </button>
+          )}
+        </div>
+      </section>
     </main>
   );
 }

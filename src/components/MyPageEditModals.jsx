@@ -6,13 +6,9 @@ import InfoBox from "./InfoBox";
 import { AmountField, BankSelector, SavingPeriodField } from "./RecommendSteps";
 import { findCategoryOptions, findSelectedOptionIds, replaceCategorySelection } from "../hooks/UseMyPage";
 import { getSavingPlanType } from "../utils/recommendationPayload";
-
-const BANK_CATEGORIES = [
-  { id: "시중", title: "시중은행", banks: ["KB국민", "신한", "하나", "우리", "SC제일", "iM뱅크"] },
-  { id: "인터넷", title: "인터넷은행", banks: ["카카오뱅크", "토스뱅크", "케이뱅크"] },
-  { id: "특수", title: "특수은행", banks: ["NH농협", "Sh수협", "IBK기업"] },
-  { id: "지방", title: "지방은행", banks: ["BNK부산", "광주은행", "제주은행", "전북은행", "BNK경남은행"] },
-];
+import useMedianIncomes from "../hooks/UseMedianIncomes";
+import { getIncomeGuide } from "../utils/medianIncome";
+import { BANK_CATEGORIES } from "../data/banks";
 
 const INCOME_LEVELS = [
   { percent: 60, guide: "월 154만원 이하" },
@@ -51,7 +47,7 @@ function parseBirthdate(birthdate) {
   return { year, month: Number(month), day: Number(day) };
 }
 
-function ModalShell({
+export function ModalShell({
   title,
   required,
   requiredText = true,
@@ -61,6 +57,7 @@ function ModalShell({
   onSave,
   saveDisabled,
   saveLabel = "저장",
+  danger = false,
   wide = false,
   titleSize = 24,
   contentTopGap = "mt-4",
@@ -68,7 +65,7 @@ function ModalShell({
   buttonTextSize = "text-[20px]",
   buttonPadding = "px-8 py-1.5",
   closeIconSize = "size-7",
-  closeIconColor = "text-[#454545]",
+  closeIconColor = "text-ink",
   children,
 }) {
   return (
@@ -90,13 +87,13 @@ function ModalShell({
           <div className="flex flex-wrap items-baseline gap-1.5">
             <h3 className="font-bold text-[#181818]" style={{ fontSize: titleSize }}>{title}</h3>
             {required && showRequiredMark && <span className="text-[15px] font-semibold text-[#EF5B6E]">*</span>}
-            {choiceHint && <span className="text-[13px] font-normal text-[#454545]">{choiceHint}</span>}
+            {choiceHint && <span className="text-[13px] font-normal text-ink">{choiceHint}</span>}
           </div>
           <button type="button" onClick={onClose} aria-label="닫기" className={`shrink-0 ${closeIconColor} hover:text-[#606060]`}>
             <CloseIcon className={closeIconSize} />
           </button>
         </div>
-        {required && requiredText && <p className="mb-5 text-[14px] text-[#454545]">필수 입력 항목입니다.</p>}
+        {required && requiredText && <p className="mb-5 text-[14px] text-ink">필수 입력 항목입니다.</p>}
 
         <div className={required && requiredText ? "" : contentTopGap}>{children}</div>
 
@@ -104,7 +101,7 @@ function ModalShell({
           <button
             type="button"
             onClick={onClose}
-            className={`rounded-full border border-[#E0DFDF] ${buttonPadding} ${buttonTextSize} font-medium text-[#454545] transition-colors hover:border-[#03BFA5] hover:text-[#03BFA5]`}
+            className={`rounded-full border border-[#E0DFDF] ${buttonPadding} ${buttonTextSize} font-medium text-ink transition-colors hover:border-brand hover:text-brand`}
           >
             취소
           </button>
@@ -112,7 +109,7 @@ function ModalShell({
             type="button"
             onClick={onSave}
             disabled={saveDisabled}
-            className={`rounded-full bg-[#03BFA5] ${buttonPadding} ${buttonTextSize} font-medium text-white transition-colors hover:bg-[#02A892] disabled:cursor-not-allowed disabled:bg-[#BFEAE3]`}
+            className={`rounded-full ${danger ? "bg-[#D3455B] hover:bg-[#BA3A4E]" : "bg-brand hover:bg-[#02A892]"} ${buttonPadding} ${buttonTextSize} font-medium text-white transition-colors disabled:cursor-not-allowed ${danger ? "disabled:bg-[#EBBFC6]" : "disabled:bg-[#BFEAE3]"}`}
           >
             {saveLabel}
           </button>
@@ -172,7 +169,7 @@ function IncomeModal({ profile, onClose, onSave }) {
           }}
           className="h-full flex-1 border-none px-4 text-[15px] focus:ring-0"
         />
-        <div className="flex items-center border-l border-[#D9D9D9] bg-[#FAFAFA] px-4 text-[14px] text-[#454545]">만원</div>
+        <div className="flex items-center border-l border-[#D9D9D9] bg-[#FAFAFA] px-4 text-[14px] text-ink">만원</div>
       </div>
       <div className="recommend-scale mt-3">
         <InfoBox type="mint-outline" className="w-full">
@@ -199,7 +196,7 @@ function MonthlyGoalModal({ profile, onClose, onSave }) {
         className="recommend-range mb-2 w-full"
         style={{ "--range-progress": getRangeProgress(amount, 1, 100) }}
       />
-      <div className="mb-5 flex justify-between text-[13px] font-medium text-[#454545]">
+      <div className="mb-5 flex justify-between text-[13px] font-medium text-ink">
         <span>1만원</span>
         <span>100만원</span>
       </div>
@@ -215,7 +212,7 @@ function MonthlyGoalModal({ profile, onClose, onSave }) {
           }}
           className="w-12 border-none bg-transparent p-0 text-center text-[14px] font-bold focus:ring-0"
         />
-        <span className="text-[14px] font-semibold text-[#454545]">만원</span>
+        <span className="text-[14px] font-semibold text-ink">만원</span>
       </div>
     </ModalShell>
   );
@@ -223,6 +220,7 @@ function MonthlyGoalModal({ profile, onClose, onSave }) {
 
 function HouseholdModal({ profile, onClose, onSave }) {
   const [count, setCount] = useState(profile.householdSize || 1);
+  const medianIncomes = useMedianIncomes(count);
   const [percent, setPercent] = useState(profile.householdIncomePercent || null);
 
   const handleSave = () => {
@@ -232,12 +230,12 @@ function HouseholdModal({ profile, onClose, onSave }) {
 
   return (
     <ModalShell title="가구원 수 · 가구 소득" required onClose={onClose} onSave={handleSave} saveDisabled={!percent}>
-      <p className="mb-2 text-[14px] font-medium text-[#454545]">가구원 수</p>
+      <p className="mb-2 text-[14px] font-medium text-ink">가구원 수</p>
       <div className="mb-5 flex h-12 w-[160px] items-center justify-center gap-4 rounded-full border border-[#CACACA] bg-white shadow-sm">
         <button
           type="button"
           onClick={() => setCount((prev) => Math.max(1, prev - 1))}
-          className="flex size-7 items-center justify-center rounded-full border-2 border-[#454545] text-[16px] leading-none text-[#454545] hover:bg-gray-50"
+          className="flex size-7 items-center justify-center rounded-full border-2 border-ink text-[16px] leading-none text-ink hover:bg-gray-50"
         >
           −
         </button>
@@ -245,21 +243,27 @@ function HouseholdModal({ profile, onClose, onSave }) {
         <button
           type="button"
           onClick={() => setCount((prev) => prev + 1)}
-          className="flex size-7 items-center justify-center rounded-full border-2 border-[#454545] text-[16px] leading-none text-[#454545] hover:bg-gray-50"
+          className="flex size-7 items-center justify-center rounded-full border-2 border-ink text-[16px] leading-none text-ink hover:bg-gray-50"
         >
           +
         </button>
       </div>
 
-      <p className="mb-2 text-[14px] font-medium text-[#454545]">가구 소득</p>
+      <p className="mb-2 text-[14px] font-medium text-ink">가구 소득</p>
       <div className="mb-3 flex flex-col gap-2">
         {INCOME_LEVELS.map((item) => {
           const isSelected = percent === item.percent;
+          const guide = getIncomeGuide({
+            incomes: medianIncomes,
+            percent: item.percent,
+            householdSize: count,
+            staticGuide: item.guide,
+          });
           return (
             <label
               key={item.percent}
               className={`flex h-12 cursor-pointer items-center gap-2.5 rounded-full border-2 px-5 transition-all ${
-                isSelected ? "border-[#03BFA5] bg-[#03BFA5] text-white" : "border-[#E0DFDF] bg-white hover:border-[#03BFA5]"
+                isSelected ? "border-brand bg-brand text-white" : "border-[#E0DFDF] bg-white hover:border-brand"
               }`}
             >
               <input
@@ -270,13 +274,13 @@ function HouseholdModal({ profile, onClose, onSave }) {
               />
               <span
                 className={`flex size-4 items-center justify-center rounded-[3px] ${
-                  isSelected ? "bg-white" : "border border-[#454545] bg-white"
+                  isSelected ? "bg-white" : "border border-ink bg-white"
                 }`}
               >
-                {isSelected && <CheckIcon className="size-3 text-[#03BFA5]" />}
+                {isSelected && <CheckIcon className="size-3 text-brand" />}
               </span>
               <span className="flex-1 text-[14px]">중위소득 {item.percent}%</span>
-              {item.guide && <span className={`text-[13px] ${isSelected ? "text-white" : "text-[#03BFA5]"}`}>{item.guide}</span>}
+              {guide && <span className={`text-[13px] ${isSelected ? "text-white" : "text-brand"}`}>{guide}</span>}
             </label>
           );
         })}
@@ -352,10 +356,10 @@ export function SavingGoalModal({ type, goal, categories, onClose, onSave }) {
       saveLabel={isEdit ? "저장" : "추가"}
       wide
     >
-      <p className="mb-5 text-[17px] leading-snug text-[#454545]">
+      <p className="mb-5 text-[17px] leading-snug text-ink">
         저축기간에 따라 대분류가 정해져요.
         <br />
-        <span className="font-semibold text-[#03BFA5]">{label}</span>는 {periodLabels} 중 선택 가능해요.
+        <span className="font-semibold text-brand">{label}</span>는 {periodLabels} 중 선택 가능해요.
       </p>
       {/* 추천 입력 화면의 컴포넌트는 StepLayout 안에서 0.8배로 그려지므로, 모달에서도 같은 배율로 맞춘다. */}
       <div className="recommend-scale">
@@ -447,12 +451,12 @@ function TenureModal({ profile, onClose, onSave }) {
 
       <label
         className={`mb-3 flex h-11 cursor-pointer items-center gap-2.5 rounded-full border px-5 transition-all ${
-          isFirstJob ? "border-[#03BFA5] bg-[#03BFA5] text-white" : "border-[#D9D9D9] bg-white text-[#454545] hover:border-[#03BFA5]"
+          isFirstJob ? "border-brand bg-brand text-white" : "border-[#D9D9D9] bg-white text-ink hover:border-brand"
         }`}
       >
         <input type="checkbox" className="hidden" checked={isFirstJob} onChange={(e) => setIsFirstJob(e.target.checked)} />
         <span className={`flex size-4 items-center justify-center rounded-[3px] ${isFirstJob ? "bg-white" : "border border-gray-300 bg-white"}`}>
-          {isFirstJob && <CheckIcon className="size-3 text-[#03BFA5]" />}
+          {isFirstJob && <CheckIcon className="size-3 text-brand" />}
         </span>
         <span className="text-[14px]">첫 직장입니다.</span>
       </label>
@@ -470,12 +474,12 @@ function CheckableRow({ checked, onChange, label }) {
   return (
     <label
       className={`flex h-12 cursor-pointer items-center gap-2.5 rounded-lg border px-5 transition-all ${
-        checked ? "border-transparent bg-[#03BFA5] text-white" : "border-[#E0DFDF] bg-white text-[#454545] hover:border-[#03BFA5]"
+        checked ? "border-transparent bg-brand text-white" : "border-[#E0DFDF] bg-white text-ink hover:border-brand"
       }`}
     >
       <input type="checkbox" className="hidden" checked={checked} onChange={onChange} />
-      <span className={`flex size-4 items-center justify-center rounded-[3px] ${checked ? "bg-white" : "border border-[#454545] bg-white"}`}>
-        {checked && <CheckIcon className="size-3 text-[#03BFA5]" />}
+      <span className={`flex size-4 items-center justify-center rounded-[3px] ${checked ? "bg-white" : "border border-ink bg-white"}`}>
+        {checked && <CheckIcon className="size-3 text-brand" />}
       </span>
       <span className="text-[14px]">{label}</span>
     </label>
@@ -575,7 +579,7 @@ function TransactionModal({ profile, onClose, onSave }) {
             <button
               type="button"
               onClick={() => setSubStep(1)}
-              className="mr-auto text-[14px] font-medium text-[#454545] hover:text-[#454545]"
+              className="mr-auto text-[14px] font-medium text-ink hover:text-ink"
             >
               ← 이전
             </button>
@@ -583,14 +587,14 @@ function TransactionModal({ profile, onClose, onSave }) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-[#E0DFDF] px-6 py-1 text-[16px] font-medium text-[#454545] transition-colors hover:border-[#03BFA5] hover:text-[#03BFA5]"
+            className="rounded-full border border-[#E0DFDF] px-6 py-1 text-[16px] font-medium text-ink transition-colors hover:border-brand hover:text-brand"
           >
             취소
           </button>
           <button
             type="button"
             onClick={handlePrimaryAction}
-            className="rounded-full bg-[#03BFA5] px-6 py-1 text-[16px] font-medium text-white transition-colors hover:bg-[#02A892]"
+            className="rounded-full bg-brand px-6 py-1 text-[16px] font-medium text-white transition-colors hover:bg-[#02A892]"
           >
             저장
           </button>

@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
-import client, { withAuth } from "../api/client";
 import {
   buildProfileUpdateFromRequest,
   buildRecommendationRequest,
@@ -10,13 +9,9 @@ import {
 import { runProductSearch } from "../utils/productSearch";
 import { goalFromFormData, keepOtherGoalInProfileBody } from "../utils/savingsGoals";
 import { loadFormDraft, saveFormDraft } from "../utils/recommendFormDraft";
-
-const BANK_CATEGORIES = [
-  { id: '시중', title: '시중은행', banks: ['KB국민', '신한', '하나', '우리', 'SC제일', 'iM뱅크'] },
-  { id: '인터넷', title: '인터넷은행', banks: ['카카오뱅크', '토스뱅크', '케이뱅크'] },
-  { id: '특수', title: '특수은행', banks: ['NH농협', 'Sh수협', 'IBK기업'] },
-  { id: '지방', title: '지방은행', banks: ['BNK부산', '광주은행', '제주은행', '전북은행', 'BNK경남은행'] },
-];
+import { fetchCategories } from "../api/categories";
+import { fetchProfile, overwriteProfile } from "../api/profile";
+import { BANK_CATEGORIES } from "../data/banks";
 
 const INCOME_LEVELS = [
   { label: "중위소득 60%", amount: "월 154만원 이하" },
@@ -87,10 +82,10 @@ export default function useRecommendForm() {
       return;
     }
 
-    const fetchCategories = async () => {
+    const loadCategories = async () => {
       try {
-        const res = await client.get("/api/categories", withAuth(accessToken));
-        setCats(mapRecommendCategories(res.data, {
+        const categoriesData = await fetchCategories(accessToken);
+        setCats(mapRecommendCategories(categoriesData, {
           bankCategories: BANK_CATEGORIES,
           incomeLevel: INCOME_LEVELS,
         }));
@@ -101,7 +96,7 @@ export default function useRecommendForm() {
       }
     };
 
-    fetchCategories();
+    loadCategories();
   }, [accessToken, mockMode]);
 
   useEffect(() => {
@@ -125,10 +120,17 @@ export default function useRecommendForm() {
       // PUT은 프로필을 통째로 덮어쓰므로, 방금 입력하지 않은 대분류의 저장된 목표가 지워지지 않게 함께 보낸다.
       const submitted = goalFromFormData(formData, cats);
       if (submitted) {
-        const saved = await client.get("/user/me/profile", withAuth(accessToken)).catch(() => null);
-        if (saved?.data) body = keepOtherGoalInProfileBody(body, submitted.goalKey, saved.data, cats?.savingPeriod);
+        let saved = null;
+        try {
+          saved = await fetchProfile(accessToken);
+        } catch (e) {
+          // 아직 저장된 프로필이 없으면(404) 지킬 값이 없으니 그대로 저장한다.
+          // 그 밖의 실패는 반대편 목표를 알 수 없으므로 저장을 건너뛴다(덮어써서 지우지 않기 위해).
+          if (e?.response?.status !== 404) throw e;
+        }
+        if (saved) body = keepOtherGoalInProfileBody(body, submitted.goalKey, saved, cats?.savingPeriod);
       }
-      await client.put("/user/me/profile", body, withAuth(accessToken));
+      await overwriteProfile(body, accessToken);
     };
     const profileSavePromise = saveProfile && accessToken
       ? saveProfileToServer().catch((error) => {

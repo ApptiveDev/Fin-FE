@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import client, { withAuth } from "../api/client";
+import { fetchCalendar } from "../api/calendar";
 import {
   CALENDAR_PROGRAMS as MOCK_CALENDAR_PROGRAMS,
   CALENDAR_REFERENCE_DATE,
@@ -29,11 +29,10 @@ import AlertSetupModal from "../components/AlertSetupModal";
 import {
   getNotificationDates,
   formatNotificationDate,
-  makeCalendarSubscription,
   getUpcomingNotifications,
 } from "../utils/calendarNotifications";
 import useNotifications from "../hooks/UseNotifications";
-import { toCalendarProgram, toCalendarOccurrences } from "../utils/calendarApi";
+import { fetchProfile } from "../api/profile";
 import "../components/CalendarAlertButton.css";
 import "./Calendar.css";
 
@@ -41,7 +40,6 @@ const STATUS_FILTERS = [
   { id: "all", label: "전체" },
   { id: "start", label: "신청 시작", tone: "start" },
   { id: "deadline", label: "신청 마감", tone: "deadline" },
-  { id: "planned", label: "모집 예정", tone: "planned" },
   { id: "maturity", label: "내 만기", tone: "maturity", locked: true },
 ];
 
@@ -110,6 +108,20 @@ function getOccurrences(programs, includeMaturity) {
   return occurrences;
 }
 
+function formatAsOf(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function findNextStartProgram(programs) {
+  const todayKey = toDateKey(CALENDAR_REFERENCE_DATE);
+  return programs
+    .filter((program) => program.startDate && program.startDate > todayKey)
+    .sort((left, right) => left.startDate.localeCompare(right.startDate))[0];
+}
+
 function calculateAge(birthdate) {
   if (!birthdate) return null;
   const birth = new Date(birthdate);
@@ -121,7 +133,8 @@ function calculateAge(birthdate) {
 }
 
 function matchesProfile(program, profile) {
-  if ("eligibility" in program) return program.eligibility !== "INELIGIBLE";
+  if (program.eligibility === "INELIGIBLE") return false;
+  if (program.eligibility === "ELIGIBLE" || program.eligibility === "NEEDS_INFO") return true;
   const age = profile?.display?.age ?? calculateAge(profile?.birthdate);
   if (age != null && ((program.minAge != null && age < program.minAge) || (program.maxAge != null && age > program.maxAge))) return false;
   const region = profile?.display?.region || profile?.region || "";
@@ -188,12 +201,12 @@ export default function Calendar() {
   const [mockAlerts, setMockAlerts] = useState([]);
   const mockEmail = "qa@example.com";
   const notificationState = mockMode ? { ...notifications.state, subscriptions: mockAlerts, email: mockEmail, emailVerified: true, paused: false } : notifications.state;
-  const [calendarData, setCalendarData] = useState({ occurrences: [], openNow: [], yearRound: [], always: [], asOf: null });
+  const [calendarData, setCalendarData] = useState({ programs: [], occurrences: [], openNow: [], yearRound: [], always: [], asOf: null });
   const [calendarLoading, setCalendarLoading] = useState(!mockMode);
   const [calendarError, setCalendarError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const CALENDAR_PROGRAMS = useMemo(() => mockMode ? MOCK_CALENDAR_PROGRAMS : [...new Map([...calendarData.occurrences.map((item) => item.program), ...calendarData.openNow].map((program) => [program.id, program])).values()], [mockMode, calendarData]);
-  const PLANNED_PROGRAMS = useMemo(() => mockMode ? MOCK_PLANNED_PROGRAMS : [], [mockMode]);
+  const CALENDAR_PROGRAMS = mockMode ? MOCK_CALENDAR_PROGRAMS : calendarData.programs;
+  const PLANNED_PROGRAMS = mockMode ? MOCK_PLANNED_PROGRAMS : [];
   const [alertSetup, setAlertSetup] = useState(null);
   const [alertEmail, setAlertEmail] = useState("");
   const [alertEmailError, setAlertEmailError] = useState("");
@@ -218,24 +231,19 @@ export default function Calendar() {
 
   useEffect(() => {
     if (mockMode) return undefined;
-    const controller = new AbortController();
-    const year = displayMonth.getFullYear();
-    const month = displayMonth.getMonth();
+    let cancelled = false;
+    const rangeFrom = toDateKey(addMonths(CALENDAR_REFERENCE_DATE, -3));
+    const rangeTo = toDateKey(new Date(CALENDAR_REFERENCE_DATE.getFullYear(), CALENDAR_REFERENCE_DATE.getMonth() + 13, 0));
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCalendarLoading(true);
     setCalendarError("");
-    setCalendarData({ occurrences: [], openNow: [], yearRound: [], always: [], asOf: null });
-    const config = { ...withAuth(accessToken), signal: controller.signal };
-    Promise.all([
-      client.get("/calendar/events", { ...config, params: { from: toDateKey(new Date(year, month, 1)), to: toDateKey(new Date(year, month + 1, 0)) } }),
-      client.get("/calendar/summary", config),
-    ]).then(([events, summary]) => {
-      if (controller.signal.aborted) return;
-      setCalendarData({ occurrences: toCalendarOccurrences(events.data.events), openNow: summary.data.openNow.map(toCalendarProgram), yearRound: summary.data.yearRound.map(toCalendarProgram), always: summary.data.always.map(toCalendarProgram), asOf: summary.data.asOf });
-    }).catch((error) => { if (!controller.signal.aborted) setCalendarError(error.response?.data?.message || "일정을 불러오지 못했어요."); })
-      .finally(() => { if (!controller.signal.aborted) setCalendarLoading(false); });
-    return () => controller.abort();
-  }, [accessToken, displayMonth, mockMode, reloadKey]);
+    fetchCalendar({ from: rangeFrom, to: rangeTo }, accessToken)
+      .then((data) => { if (!cancelled) setCalendarData(data); })
+      .catch((error) => { if (!cancelled) setCalendarError(error.response?.data?.message || "일정을 불러오지 못했어요."); })
+      .finally(() => { if (!cancelled) setCalendarLoading(false); });
+    return () => { cancelled = true; };
+  }, [accessToken, mockMode, reloadKey]);
+  const calendarReady = !calendarLoading && !calendarError;
   const minMonth = addMonths(CALENDAR_REFERENCE_DATE, -3);
   const maxMonth = addMonths(CALENDAR_REFERENCE_DATE, 12);
   const atMinMonth = monthKey(displayMonth) <= monthKey(minMonth);
@@ -252,8 +260,8 @@ export default function Calendar() {
     }
     setConditionsActive(false);
     let cancelled = false;
-    client.get("/user/me/profile", withAuth(accessToken))
-      .then((response) => { if (!cancelled) setProfile(response.data); })
+    fetchProfile(accessToken)
+      .then((data) => { if (!cancelled) setProfile(data); })
       .catch(() => { if (!cancelled) setProfile(null); })
       .finally(() => { if (!cancelled) setProfileLoaded(true); });
     return () => { cancelled = true; };
@@ -274,13 +282,13 @@ export default function Calendar() {
 
   useEffect(() => {
     const stored = sessionStorage.getItem("fin-calendar-pending-action");
-    if (isLoggedIn && stored) {
+    if (isLoggedIn && stored && calendarReady) {
       try {
         const action = JSON.parse(stored);
         if (action.type === "notify" && calendarLoading) return;
         sessionStorage.removeItem("fin-calendar-pending-action");
         if (action.type === "notify" && action.programId) {
-          const program = [...CALENDAR_PROGRAMS, ...PLANNED_PROGRAMS].find((item) => item.id === action.programId)
+          const program = CALENDAR_PROGRAMS.find((item) => item.id === action.programId)
             || (action.programId === MATURITY_EVENT.id ? MATURITY_EVENT : null);
           if (program) {
             const requestedType = action.alertType === "planned" ? "start" : action.alertType;
@@ -295,7 +303,7 @@ export default function Calendar() {
             setSelectedDate(date);
           }
         } else if (action.type === "notify-next") {
-          const nextProgram = [...PLANNED_PROGRAMS].sort((left, right) => left.plannedDate.localeCompare(right.plannedDate))[0];
+          const nextProgram = findNextStartProgram(CALENDAR_PROGRAMS);
           if (nextProgram) setAlertSetup({ program: nextProgram, type: "start" });
         } else if (action.type === "favorite" && action.programId) {
           setFavoriteIds((previous) => new Set(previous).add(action.programId));
@@ -318,7 +326,7 @@ export default function Calendar() {
         sessionStorage.removeItem("fin-calendar-pending-action");
       }
     }
-  }, [isLoggedIn, navigate, notificationState.email, calendarLoading, CALENDAR_PROGRAMS, PLANNED_PROGRAMS]);
+  }, [isLoggedIn, navigate, notificationState.email, calendarLoading, CALENDAR_PROGRAMS, calendarReady]);
 
   useEffect(() => {
     if (!showLoginModal && !showOngoingDrawer) return undefined;
@@ -383,6 +391,7 @@ export default function Calendar() {
     return sameMonth && (afterReference || showPast);
   }).sort((left, right) => left.date.localeCompare(right.date));
 
+  const pastCount = visibleOccurrences.filter((occurrence) => parseDateKey(occurrence.date) < CALENDAR_REFERENCE_DATE).length;
   const nextPrograms = [...CALENDAR_PROGRAMS, ...PLANNED_PROGRAMS]
     .filter((program) => {
       const date = program.endDate || program.plannedDate;
@@ -448,7 +457,11 @@ export default function Calendar() {
     }
     if (notificationState.emailVerified && notificationState.email) {
       const subscription = mockMode
-        ? makeCalendarSubscription(program, type, true)
+        ? {
+          id: `${program.id}:${type}`, programId: program.id, name: program.name, type,
+          eventDate: type === "start" ? program.startDate : program.endDate,
+          sendDates, status: "active",
+        }
         : await notifications.subscribe(program, type).then((result) => result.subscription);
       if (!subscription) return;
       if (mockMode) setMockAlerts((items) => [...items, subscription]);
@@ -700,7 +713,11 @@ export default function Calendar() {
                 {calendarLoading && <p role="status">일정을 불러오는 중이에요.</p>}
                 {calendarError && <p role="alert">{calendarError} <button onClick={() => setReloadKey((key) => key + 1)}>다시 시도</button></p>}
                 {notifications.error && <p role="alert">{notifications.error}</p>}
-                {!calendarLoading && !calendarError && !hasMonthEvents && <EmptyState onShowAll={() => { setSelectedStatuses(["all"]); setCategory("all"); }} />}
+                {calendarReady && !hasMonthEvents && <EmptyState onShowAll={() => { setSelectedStatuses(["all"]); setCategory("all"); setDisplayMonth(new Date(CALENDAR_REFERENCE_DATE.getFullYear(), CALENDAR_REFERENCE_DATE.getMonth(), 1)); }} onNotify={() => {
+                  const nextProgram = findNextStartProgram(CALENDAR_PROGRAMS);
+                  if (nextProgram) handleNotify(nextProgram, "start");
+                  else beginLoginAction({ type: "notify-next" });
+                }} />}
                 <div className={`fc-calendar-grid${!hasMonthEvents ? " is-empty" : ""}`}>
                   <div className="fc-weekdays">{WEEKDAYS.map((weekday, index) => <div key={weekday} className={index === 0 ? "is-sunday" : ""}>{weekday}</div>)}</div>
                   <div className="fc-day-grid" style={{ "--fc-rows": cellCount / 7 }}>
@@ -722,6 +739,7 @@ export default function Calendar() {
               <CalendarList
                 occurrences={listOccurrences}
                 showPast={showPast}
+                pastCount={pastCount}
                 onTogglePast={() => setShowPast((previous) => !previous)}
                 isLoggedIn={isLoggedIn}
                 notificationState={notificationState}
@@ -760,7 +778,7 @@ export default function Calendar() {
         </section>
 
         <footer className="fc-disclaimer">
-          <p>일정은 {calendarData.asOf ? calendarData.asOf.slice(0, 10) : "최근"} 기준이며 기관 사정에 따라 바뀔 수 있어요. 연중·상시 일정은 따로 모았어요.</p>
+          <p>일정은 {formatAsOf(calendarData.asOf) || "최근"} 온통청년 공고 기준이며 기관 사정에 따라 바뀔 수 있어요. 연말(12/31) 일괄 종료 정책은 ‘연중 접수’로 따로 모았어요.</p>
           <p>Y-Fin은 해당 상품의 판매·중개 주체가 아니며, 신청은 기관 공식 페이지에서 진행됩니다.</p>
         </footer>
       </div>
@@ -850,14 +868,14 @@ function NextScheduleCard({ programs, onGoToMonth }) {
   return <section className="fc-panel fc-next-schedule"><h3>가장 가까운 다음 일정</h3>{programs.map((program) => <div className="fc-next-row" key={program.id}><span className={`fc-status-pill fc-status-pill--${program.plannedDate ? "planned" : "deadline"}`}>{program.plannedDate ? "예정" : "마감"}</span><strong>{program.name}</strong><span>{program.period || program.endDate?.slice(5).replace("-", ".")}</span></div>)}<button className="fc-button fc-button--outline" onClick={() => onGoToMonth(nextDate)}>{nextDate ? `${Number(nextDate.slice(5, 7))}월로 이동` : "일정 보기"} <Icon src={chevronIcon} /></button></section>;
 }
 
-function CalendarList({ occurrences, showPast, onTogglePast, isLoggedIn, getAlertButtonProps, onDetails, onSelect, onLogin }) {
+function CalendarList({ occurrences, showPast, pastCount, onTogglePast, isLoggedIn, getAlertButtonProps, onDetails, onSelect, onLogin }) {
   const groups = occurrences.reduce((result, occurrence) => {
     result[occurrence.date] ||= [];
     result[occurrence.date].push(occurrence);
     return result;
   }, {});
   const keys = Object.keys(groups).sort();
-  return <div className="fc-list-view"><div className="fc-list-toolbar"><span>오늘 이후 일정 <strong>{keys.length}건</strong>을 날짜순으로 보여드려요</span><button onClick={onTogglePast}>{showPast ? "지난 일정 접기" : "지난 일정 2건 보기"}<Icon src={caretIcon} /></button></div>{keys.length === 0 ? <EmptyState onShowAll={() => {}} onNotify={() => onLogin()} /> : keys.map((date) => {
+  return <div className="fc-list-view"><div className="fc-list-toolbar"><span>오늘 이후 일정 <strong>{keys.length}건</strong>을 날짜순으로 보여드려요</span><button onClick={onTogglePast}>{showPast ? "지난 일정 접기" : `지난 일정 ${pastCount}건 보기`}<Icon src={caretIcon} /></button></div>{keys.length === 0 ? <EmptyState onShowAll={() => {}} onNotify={() => onLogin()} /> : keys.map((date) => {
     const parsed = parseDateKey(date);
     return <div className="fc-list-date-group" key={date}><div className="fc-list-date"><strong>{date.slice(5).replace("-", ".")}</strong><span>{WEEKDAYS[parsed.getDay()]}요일</span></div><div className="fc-list-cards">{groups[date].map((occurrence) => <article className="fc-list-card" key={occurrence.id} onClick={() => onSelect(occurrence)}><EventLabel occurrence={occurrence} /><div className="fc-list-info"><strong>{occurrence.program.name}</strong><span className={`fc-category-pill${occurrence.program.category === "support" ? " is-muted" : ""}`}>{occurrence.program.category === "support" ? "금융 지원 정책" : "Y-Fin 정책상품"}</span><small>{occurrence.program.institution} · {occurrence.program.period || "전국"}</small></div><b className="fc-list-dday">{ddayLabel(occurrence.date)}</b><button className="fc-button fc-button--light" onClick={(event) => { event.stopPropagation(); onDetails(occurrence.program); }}>{occurrence.program.tier === 2 ? "온통청년 ↗" : "상세 보기"}</button><span onClick={(event) => event.stopPropagation()}><CalendarAlertButton compact {...getAlertButtonProps(occurrence.program, occurrence.type)} onSetup={isLoggedIn ? getAlertButtonProps(occurrence.program, occurrence.type).onSetup : () => onLogin(occurrence)} /></span></article>)}</div></div>;
   })}</div>;

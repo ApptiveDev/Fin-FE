@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import client, { withAuth } from "../api/client";
+import {
+  createNotificationSetting, deleteJoinedProduct, deleteNotificationSetting, fetchNotificationState,
+  notificationErrorMessage, saveJoinedProduct, sendEmailVerification, setGlobalNotifications, toggleNotificationSetting,
+} from "../api/notifications";
+import { fetchProductDetailsBatch } from "../api/search";
 import { useAuth } from "../context/AuthContext";
 import { notificationRequest, toNotification } from "../utils/calendarApi";
 
 const EMPTY = { email: "", emailVerified: null, paused: false, subscriptions: [] };
-
-function notificationErrorMessage(cause) {
-  const code = cause.response?.data?.code;
-  if (code === "N003") return "인증 메일을 보낸 지 60초가 지나지 않았어요. 잠시 후 다시 시도해 주세요. (N003)";
-  if (code === "C002") return "서버에서 요청 처리 중 오류가 발생했어요. 백엔드 확인이 필요합니다. (C002)";
-  const message = cause.response?.data?.message || cause.message || "알림 요청에 실패했어요.";
-  return code ? `${message} (${code})` : message;
-}
 
 export default function useNotifications() {
   const { accessToken } = useAuth();
@@ -23,30 +19,24 @@ export default function useNotifications() {
 
   const reload = useCallback(async () => {
     if (!accessToken) return;
-    const [settings, user, global, joined] = await Promise.all([
-      client.get("/notifications/settings", withAuth(accessToken)),
-      client.get("/notifications/email", withAuth(accessToken)),
-      client.get("/notifications/global", withAuth(accessToken)),
-      client.get("/joined-products", withAuth(accessToken)),
-    ]);
-    const ids = [...new Set(settings.data.filter((item) => item.targetType === "ROUND").map((item) => item.targetId))];
+    const { settings, email, global, joined } = await fetchNotificationState(accessToken);
+    const ids = [...new Set(settings.filter((item) => item.targetType === "ROUND").map((item) => item.targetId))];
     const details = ids.length
-      ? await client.post("/search/products/details", { items: ids.map((productId) => ({ productId })) }, withAuth(accessToken))
-        .catch(() => ({ data: [] }))
-      : { data: [] };
-    const names = new Map(details.data.map((item) => [item.productId, item.productName]));
+      ? await fetchProductDetailsBatch({ items: ids.map((productId) => ({ productId })) }, accessToken).catch(() => [])
+      : [];
+    const names = new Map(details.map((item) => [item.productId, item.productName]));
     setSnapshot({ token: accessToken, value: {
       ...EMPTY,
-      email: user.data.email || "",
-      emailVerified: user.data.verified,
-      pendingEmail: user.data.pendingEmail,
-      joined: joined.data,
-      subscriptions: settings.data.map((item) => {
-        const record = item.targetType === "SUBSCRIPTION" && joined.data.find((entry) => entry.id === item.targetId);
+      email: email.email || "",
+      emailVerified: email.verified,
+      pendingEmail: email.pendingEmail,
+      joined: joined,
+      subscriptions: settings.map((item) => {
+        const record = item.targetType === "SUBSCRIPTION" && joined.find((entry) => entry.id === item.targetId);
         const notification = toNotification(item, record?.productName || names.get(item.targetId));
         return record ? { ...notification, productId: record.productId, eventDate: record.maturityDate } : notification;
       }),
-      paused: !global.data.enabled,
+      paused: !global.enabled,
     } });
     setError("");
   }, [accessToken]);
@@ -87,10 +77,10 @@ export default function useNotifications() {
       let subscription = existing;
       const saved = await run(async () => {
         if (existing?.status === "off") {
-          await client.patch(`/notifications/settings/${existing.id}/toggle`, null, withAuth(accessToken));
+          await toggleNotificationSetting(existing.id, accessToken);
           subscription = { ...existing, status: "active" };
         } else if (!existing) {
-          const { data } = await client.post("/notifications/settings", request, withAuth(accessToken));
+          const data = await createNotificationSetting(request, accessToken);
           subscription = toNotification(data, program.name);
         }
       });
@@ -98,20 +88,18 @@ export default function useNotifications() {
       if (!email || (email === state.email && state.emailVerified)) return { saved: true, verificationSent: false, verified: true, subscription };
       let verified = false;
       const success = await run(async () => {
-        const response = await client.post("/notifications/email/send-verification", { email }, withAuth(accessToken));
-        verified = response.data.verified;
+        const response = await sendEmailVerification(email, accessToken);
+        verified = response.verified;
       });
       const verificationSent = success && !verified;
       if (!success) setError((previous) => `알림 설정은 저장됐지만 인증 메일 요청에 실패했어요. ${previous}`);
       return { saved: true, verificationSent, verified, subscription };
     },
-    saveJoined: (body, id) => run(() => id
-      ? client.put(`/joined-products/${id}`, body, withAuth(accessToken))
-      : client.post("/joined-products", body, withAuth(accessToken))),
-    removeJoined: (id) => run(() => client.delete(`/joined-products/${id}`, withAuth(accessToken))),
-    sendVerification: (email) => run(() => client.post("/notifications/email/send-verification", { email }, withAuth(accessToken))),
-    toggle: (id) => run(() => client.patch(`/notifications/settings/${id}/toggle`, null, withAuth(accessToken))),
-    remove: (id) => run(() => client.delete(`/notifications/settings/${id}`, withAuth(accessToken))),
-    setPaused: (paused) => run(() => client.put("/notifications/global", { enabled: !paused }, withAuth(accessToken))),
+    saveJoined: (body, id) => run(() => saveJoinedProduct(body, id, accessToken)),
+    removeJoined: (id) => run(() => deleteJoinedProduct(id, accessToken)),
+    sendVerification: (email) => run(() => sendEmailVerification(email, accessToken)),
+    toggle: (id) => run(() => toggleNotificationSetting(id, accessToken)),
+    remove: (id) => run(() => deleteNotificationSetting(id, accessToken)),
+    setPaused: (paused) => run(() => setGlobalNotifications(!paused, accessToken)),
   };
 }

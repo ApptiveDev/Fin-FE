@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import client, { withAuth } from '../api/client';
 import AgreementItem from '../components/AgreementItem';
 import ContentModal from '../components/ContentModal';
+import { refreshAccessToken } from "../api/auth";
+import { fetchTerms, saveTermAgreements } from '../api/terms';
 
 function Agreement() {
   const { accessToken, setUserRole, setAccessToken } = useAuth();
@@ -21,10 +22,9 @@ function Agreement() {
 
   useEffect(() => {
     if (!accessToken) return;
-    const fetchTerms = async () => {
+    const loadTerms = async () => {
       try {
-        const res = await client.get("/term", withAuth(accessToken));
-        const data = res.data;
+        const data = await fetchTerms(accessToken);
         setTerms(data);
         const initialChecks = { age: false };
         data.forEach(t => { initialChecks[t.code] = false; });
@@ -33,7 +33,7 @@ function Agreement() {
         console.error(e);
       }
     };
-    fetchTerms();
+    loadTerms();
   }, [accessToken]);
 
   const isRequiredFilled = checks.age &&
@@ -57,13 +57,10 @@ function Agreement() {
         versionId: t.versionId,
         agreed: checks[t.code] ?? false
       }));
-      const res = await client.post("/term", { agreements }, withAuth(accessToken));
-
-      const data = res.data;
+      const data = await saveTermAgreements(agreements, accessToken);
       if (data?.userRole) setUserRole(data.userRole);
 
-      const refreshed = await client.post("/auth/refresh", {});
-      setAccessToken(refreshed.data.data);
+      setAccessToken(await refreshAccessToken());
       navigate('/introduce', { replace: true });
     } catch (e) {
       console.error(e);
@@ -86,7 +83,7 @@ function Agreement() {
               <div
                 onClick={handleAll}
                 className={`w-6 h-6 rounded-sm border-2 flex items-center justify-center cursor-pointer transition-colors ${
-                  isAllChecked ? 'bg-[#03BFA5] border-[#03BFA5]' : 'bg-white border-white'
+                  isAllChecked ? 'bg-brand border-brand' : 'bg-white border-white'
                 }`}
               >
                 {isAllChecked && (
@@ -120,7 +117,7 @@ function Agreement() {
             onClick={handleNext}
             className={`w-full mt-10 py-5 rounded-lg font-medium text-xl transition-all shadow-lg ${
               isRequiredFilled
-                ? 'bg-[#03BFA5] text-white hover:bg-[#30E6CD] active:scale-95 cursor-pointer'
+                ? 'bg-brand text-white hover:bg-[#30E6CD] active:scale-95 cursor-pointer'
                 : 'bg-[#A0A1A0] text-white cursor-not-allowed'
             }`}
           >

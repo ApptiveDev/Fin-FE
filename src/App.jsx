@@ -7,19 +7,17 @@ import Introduce from './pages/Introduce';
 import Agreement from './pages/Agreement';
 import AuthGuard from './routes/AuthGuard';
 import Recommend from './pages/Recommend';
+import RecommendLoading from './pages/RecommendLoading';
 import ProductList from './pages/ProductList';
 import ProductDetail from './pages/ProductDetail';
 import ProductRateCalculator from './pages/ProductRateCalculator';
 import Calendar from './pages/Calendar';
 import MyPage from './pages/MyPage';
 import VerifySuccess from './pages/VerifySuccess';
+import NotFound from './pages/NotFound';
 import ScrollToTop from "./components/ScrollToTop";
 import { useAuth } from './context/AuthContext';
-
-function isMockMode() {
-  return import.meta.env.DEV
-    && new URLSearchParams(window.location.search).get("mock") === "true";
-}
+import { isMockMode } from "./utils/devMode";
 
 function RecommendRoute() {
   // 상품 추천의 적합도순(탭 A)은 비로그인 사용자도 이용할 수 있다.
@@ -84,6 +82,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/introduce" element={<Introduce />} />
           <Route path="/recommend" element={<RecommendRoute />} />
+          <Route path="/recommend/loading" element={<RecommendLoading />} />
           <Route path="/products" element={<ProductList/>}/>
           <Route path="/products/:productId" element={<ProductDetail />} />
           <Route path="/products/:productId/calculator" element={<ProductRateCalculator />} />
@@ -94,10 +93,12 @@ function App() {
           <Route path="/" element={<Introduce />} />
 
           <Route path="/terms" element={
-            <div className="min-h-screen bg-[#EFFFFD]">
+            <div className="min-h-screen bg-brand-tint">
               <Agreement />
             </div>
           } />
+
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </AuthGate>
       <Footer />

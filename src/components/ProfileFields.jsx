@@ -32,7 +32,7 @@ export function BirthdateFields({ values, onChange, compact = false }) {
             textSize={compact ? "text-[15px]" : "text-[18px]"}
             className={compact ? "h-11 w-[92px]" : "h-[46px] w-[118px]"}
           />
-          <span className={compact ? "text-[14px] font-medium text-[#454545]" : "text-[18px] font-semibold text-[#454545]"}>
+          <span className={compact ? "text-[14px] font-medium text-ink" : "text-[18px] font-semibold text-ink"}>
             {unit}
           </span>
         </div>
@@ -49,7 +49,7 @@ export function RegionSelect({ value, onChange, options, compact = false }) {
       onChange={onChange}
       options={options}
       placeholder="선택해주세요."
-      borderColor={compact ? "border-[#D9D9D9]" : "border-[#454545]"}
+      borderColor={compact ? "border-[#D9D9D9]" : "border-ink"}
       textSize={compact ? "text-[15px]" : "text-[16.8px]"}
       className={`w-full font-pretendard ${compact ? "h-12" : "h-[54px]"}`}
     />
@@ -79,12 +79,12 @@ export function TenureMonthsField({ months, onChange, compact = false }) {
           className="recommend-range mb-2 w-full"
           style={{ "--range-progress": getRangeProgress(numeric, 0, 120) }}
         />
-        <div className="mb-5 flex justify-between text-[13px] font-medium text-[#454545]">
+        <div className="mb-5 flex justify-between text-[13px] font-medium text-ink">
           <span>0개월</span>
           <span>120개월</span>
         </div>
 
-        <div className="mb-3 flex h-11 w-[130px] items-center gap-2 rounded-full border border-[#D9D9D9] bg-white px-4 focus-within:border-[#03BFA5]">
+        <div className="mb-3 flex h-11 w-[130px] items-center gap-2 rounded-full border border-[#D9D9D9] bg-white px-4 focus-within:border-brand">
           <FormInput
             type="text"
             inputMode="numeric"
@@ -92,7 +92,7 @@ export function TenureMonthsField({ months, onChange, compact = false }) {
             onChange={handleTyping}
             className={`w-12 border-none bg-transparent p-0 text-center text-[14px] focus:ring-0 ${numberColor}`}
           />
-          <span className="text-[14px] text-[#454545]">개월</span>
+          <span className="text-[14px] text-ink">개월</span>
         </div>
       </>
     );
@@ -110,13 +110,13 @@ export function TenureMonthsField({ months, onChange, compact = false }) {
           className="recommend-range w-full"
           style={{ "--range-progress": getRangeProgress(numeric, 0, 120) }}
         />
-        <div className="mt-[18px] flex justify-between px-1 font-pretendard text-[17px] font-semibold text-[#454545]">
+        <div className="mt-[18px] flex justify-between px-1 font-pretendard text-[17px] font-semibold text-ink">
           <span>0개월</span>
           <span>120개월</span>
         </div>
       </div>
 
-      <div className="mb-3 flex h-[46px] w-full max-w-[488px] items-center rounded-full border border-[#D9D9D9] bg-white px-6 focus-within:border-[#03BFA5]">
+      <div className="mb-3 flex h-[46px] w-full max-w-[488px] items-center rounded-full border border-[#D9D9D9] bg-white px-6 focus-within:border-brand">
         <div className="mr-4 flex h-[25px] w-[66px] items-center justify-center rounded-[4px] border border-[#E0E0E0] bg-[#FBFBFB]">
           <FormInput
             type="text"
@@ -126,7 +126,7 @@ export function TenureMonthsField({ months, onChange, compact = false }) {
             className={`w-full border-none bg-transparent text-center font-pretendard text-[16px] outline-none focus:ring-0 ${numberColor}`}
           />
         </div>
-        <span className="font-pretendard text-[18px] text-[#454545]">개월</span>
+        <span className="font-pretendard text-[18px] text-ink">개월</span>
       </div>
     </>
   );

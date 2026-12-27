@@ -14,11 +14,18 @@
   font-weight: 700;
 }
 
-@theme {
+@theme static {
   --font-pretendard: 'Pretendard', sans-serif;
   --font-abhaya: 'Abhaya Libre', serif;
   --font-chonburi: 'Chonburi', serif;
   --font-gmarket: 'GmarketSans', sans-serif;
+
+  /* 자주 쓰는 색. bg-brand, text-ink 처럼 쓴다. 값을 바꾸면 전체에 반영된다. */
+  --color-brand: #03BFA5;
+  --color-brand-dark: #02A38D;
+  --color-brand-tint: #EFFFFD;
+  --color-ink: #454545;
+  --color-muted: #8A8F99;
 }
 
 @layer base {
@@ -43,7 +50,7 @@
 
 .recommend-range {
   --range-progress: 0%;
-  --range-fill: #03BFA5;
+  --range-fill: var(--color-brand);
   --range-track: #D9D9D9;
   appearance: none;
   height: 6px;
@@ -172,7 +179,7 @@
 }
 
 .modal-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: #03bfa5;
+  background-color: var(--color-brand);
 }
 
 /* Chrome/Edge는 ::-webkit-scrollbar를 지원하므로 위 스타일을 쓰고, 그렇지 않은 브라우저(Firefox)만 표준 속성으로 대체한다. */

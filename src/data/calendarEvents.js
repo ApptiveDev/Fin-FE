@@ -2,7 +2,7 @@
 export const CALENDAR_REFERENCE_DATE = import.meta.env?.DEV && typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).get("mock") === "true"
   ? new Date(2026, 9, 5)
-  : new Date();
+  : new Date(new Date().setHours(0, 0, 0, 0));
 
 export const CALENDAR_PROGRAMS = [
   {
@@ -275,4 +275,3 @@ export const ALWAYS_PROGRAMS = [
     tier: 2,
   },
 ];
-

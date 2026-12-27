@@ -4,7 +4,7 @@ const AgreementItem = ({ id, label, checked, onChange, onView }) => (
       <div
         onClick={() => onChange(id)}
         className={`w-5 h-5 rounded-sm border-2 flex items-center justify-center cursor-pointer transition-colors ${
-          checked ? 'bg-[#03BFA5] border-[#03BFA5]' : 'bg-white border-white'
+          checked ? 'bg-brand border-brand' : 'bg-white border-white'
         }`}
       >
         {checked && (

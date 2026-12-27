@@ -24,7 +24,7 @@ export default function KeywordAlertModal({ onClose }) {
         aria-describedby="keyword-alert-description"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div className="mb-[25px] flex size-[69px] items-center justify-center rounded-full border-2 border-[#03BFA5] text-[#03BFA5]">
+        <div className="mb-[25px] flex size-[69px] items-center justify-center rounded-full border-2 border-brand text-brand">
           <svg
             className="size-[39px]"
             viewBox="0 0 24 24"
@@ -44,13 +44,13 @@ export default function KeywordAlertModal({ onClose }) {
 
         <h2
           id="keyword-alert-title"
-          className="text-[24px] font-semibold leading-[1.22] text-[#03BFA5]"
+          className="text-[24px] font-semibold leading-[1.22] text-brand"
         >
           키워드를 선택해주세요
         </h2>
         <p
           id="keyword-alert-description"
-          className="mt-[25px] text-[15px] leading-[1.22] text-[#03BFA5]"
+          className="mt-[25px] text-[15px] leading-[1.22] text-brand"
         >
           1개 이상의 키워드를 선택해야 다음 단계로 이동할 수 있어요.
         </p>
@@ -59,7 +59,7 @@ export default function KeywordAlertModal({ onClose }) {
           type="button"
           autoFocus
           onClick={onClose}
-          className="mt-10 h-10 w-[228px] rounded-[5px] border border-[#E0DFDF] text-[15px] leading-[1.22] text-[#4B4B4B] transition-colors hover:border-[#03BFA5] hover:text-[#03BFA5]"
+          className="mt-10 h-10 w-[228px] rounded-[5px] border border-[#E0DFDF] text-[15px] leading-[1.22] text-[#4B4B4B] transition-colors hover:border-brand hover:text-brand"
         >
           확인
         </button>

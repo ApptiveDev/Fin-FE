@@ -1,6 +1,6 @@
 .fin-calendar {
-  --fc-green: #03bfa5;
-  --fc-deep-green: #02a38d;
+  --fc-green: var(--color-brand);
+  --fc-deep-green: var(--color-brand-dark);
   --fc-text: #222222;
   --fc-subtle: #8b929f;
   --fc-border: #e2e5e9;
