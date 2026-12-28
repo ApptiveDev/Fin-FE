@@ -1,460 +1,612 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useGoToRecommend from '../hooks/UseGoToRecommend';
 import useScrollFadeIn from '../hooks/UseScrollFadeIn';
-import usePageScale from '../hooks/UsePageScale';
-import PhoneAnimation from '../components/phone_motion';
-import stepImg1 from '../assets/introduce/step1.png';
-import stepImg2 from '../assets/introduce/step2.png';
-import stepImg3 from '../assets/introduce/step3.png';
-import dotSmall from '../assets/introduce/dot-sm.svg';
-import dotLarge from '../assets/introduce/dot-lg.svg';
-import lockStep from '../assets/introduce/lock-step.svg';
-import lockHead from '../assets/introduce/lock-head.svg';
-import lockCard from '../assets/introduce/lock-card.svg';
-import arrowStep from '../assets/introduce/arrow-step.svg';
-import arrowCta from '../assets/introduce/arrow-cta.svg';
-import compareParking from '../assets/introduce/compare-parking.png';
-import compareShortAfterTax from '../assets/introduce/compare-short-aftertax.png';
-import compareSavingFit from '../assets/introduce/compare-saving-fit.png';
-import compareSavingAfterTax from '../assets/introduce/compare-saving-aftertax.png';
-import calendarScreen from '../assets/introduce/calendar-screen.png';
+import heroPhone from '../assets/introduce/hero-phone.png';
+import heroCheck from '../assets/introduce/hero-check.svg';
+import step1Card from '../assets/introduce/step1-card.png';
+import step2Card from '../assets/introduce/step2-card.png';
+import step3List from '../assets/introduce/step3-list.png';
+import lockGray from '../assets/introduce/lock-gray.svg';
+import lockWhite from '../assets/introduce/lock-white.svg';
+import scrollHint from '../assets/introduce/scroll-hint.svg';
+import calendarScreen from '../assets/introduce/calendar.png';
 import emailDeadline from '../assets/introduce/email-deadline.png';
 import emailMaturity from '../assets/introduce/email-maturity.png';
 import mypageLiked from '../assets/introduce/mypage-liked.png';
 import mypageAlerts from '../assets/introduce/mypage-alerts.png';
 import mypageInfo from '../assets/introduce/mypage-info.png';
+import ctaArrow from '../assets/introduce/cta-arrow.svg';
+import ctaChevron from '../assets/introduce/cta-chevron.svg';
 
-export default function IntroducePage() {
-  usePageScale(1400, 960);
-
-  return (
-    <div
-      style={{ minWidth: '1400px' }}  // 이 이하로 절대 줄어들지 않음
-    >
-      <div style={{ zoom:'var(--page-scale, 1)' }}>
-        <main className="flex-1">
-          <IntroduceSection />
-          <StepIntroSection />
-          <CompareSection />
-          <CalendarSection />
-          <MyPageSection />
-        </main>
-      </div>
-    </div>
-  );
-}
-
-function IntroduceSection() {
-  const ref = useScrollFadeIn();
-
-  return (
-    <div ref={ref} className="w-full h-screen bg-linear-to-b from-brand-tint to-[#FFFFFF] flex flex-col items-center justify-center text-center px-6">
-      <h1
-        data-fade="title"
-        className="opacity-0 translate-y-6 transition-all duration-700 ease-out font-gmarket text-[45px] font-extrabold text-[#292929] mb-2 leading-tight tracking-tight"
-      >
-        아직도 아무 상품이나 가입하세요?
-      </h1>
-      <p
-        data-fade="item"
-        className="opacity-0 translate-y-6 transition-all duration-700 ease-out font-gmarket text-[22px] font-medium text-brand leading-relaxed max-w-3xl"
-      >
-        30초 만에 원하는 금융상품을 찾는 청년 금융 소울메이트, y-Fin.
-      </p>
-      <div className="mt-10 w-full max-w-150">
-        <PhoneAnimation />
-      </div>
-    </div>
-  );
-}
-
-// 섹션 내용이 화면 높이보다 크면 한 화면에 들어오도록 비율을 줄인다. (designHeight: 디자인 기준 내용 높이)
-function useFitScale(designHeight) {
-  const calc = () => Math.min(1, Math.max(0.5, (window.innerHeight - 150) / designHeight));
-  const [scale, setScale] = useState(calc);
-
-  useEffect(() => {
-    const onResize = () => setScale(calc());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [designHeight]);
-
-  return scale;
-}
-
+// 디자인 기준 가로 폭. 화면이 이보다 좁으면 전체를 비율로 줄여 보여준다.
+const DESIGN_WIDTH = 1920;
+const MIN_WIDTH = 960;
+// 스크롤로 화면이 바뀌는 섹션에서, 한 단계를 넘기는 데 필요한 스크롤 길이(디자인 px).
+const STAGE_STEP = 650;
+// 화면 위에 고정된 헤더가 가리는 높이(디자인 px). 고정되는 섹션은 이만큼 아래에서 시작한다.
+const HEADER_HEIGHT = 72;
+// 화면이 아주 낮아도 내용을 이 비율보다 더 줄이지는 않는다(글자가 너무 작아지기 때문).
+const MIN_FIT = 0.55;
 const FADE = 'opacity-0 translate-y-6 transition-all duration-700 ease-out';
 
-// 브라우저 창처럼 보이는 스크린샷 프레임. 이미지는 디자인에서 잘라 쓴 비율(imgClass)대로 배치한다.
-function BrowserFrame({ width, height, radius, barHeight, dotSrc, dotSize, dotTop, dotLefts, screenTop, screenHeight, imgSrc, imgClass }) {
+export default function IntroducePage() {
+  const { scale, viewHeight } = useDesignScale();
+
   return (
-    <div
-      className="relative shrink-0 overflow-hidden border border-[#e6e8eb] bg-white shadow-[0px_6px_20px_0px_#00000014]"
-      style={{ width, height, borderRadius: radius }}
-    >
-      <div className="absolute bg-[#f2f3f5]" style={{ left: -1, top: -1, width, height: barHeight }} />
-      {dotLefts.map((left) => (
-        <img key={left} src={dotSrc} alt="" className="absolute" style={{ left, top: dotTop, width: dotSize, height: dotSize }} />
-      ))}
-      <div className="absolute" style={{ left: -1, top: screenTop, width, height: screenHeight }}>
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <img src={imgSrc} alt="" className={`absolute max-w-none ${imgClass}`} />
+    <main className="flex-1">
+      <div className="overflow-x-clip" style={{ minWidth: `${MIN_WIDTH}px` }}>
+        <div style={{ zoom: scale }}>
+          <div className="mx-auto w-[1920px] bg-white">
+            <HeroSection viewHeight={viewHeight} />
+            <StepSection viewHeight={viewHeight} />
+            <StepListSection viewHeight={viewHeight} />
+            <CompareSection viewHeight={viewHeight} />
+            <CalendarSection viewHeight={viewHeight} />
+            <EmailSection viewHeight={viewHeight} />
+            <MyPageSection viewHeight={viewHeight} />
+            <CtaSection viewHeight={viewHeight} />
+          </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
-function SmallFrame({ imgSrc, imgClass, height }) {
-  return (
-    <BrowserFrame
-      width={376}
-      height={height}
-      radius={8.4}
-      barHeight={12}
-      dotSrc={dotSmall}
-      dotSize={4}
-      dotTop={3}
-      dotLefts={[7.4, 14.6, 21.8]}
-      screenTop={11}
-      screenHeight={height - 12}
-      imgSrc={imgSrc}
-      imgClass={imgClass}
-    />
-  );
+// 창 너비에 맞춘 축소 비율과, 그 비율을 적용한 뒤의 화면 높이(디자인 px)를 돌려준다.
+function useDesignScale() {
+  const calc = () => {
+    const scale = Math.min(1, Math.max(MIN_WIDTH, document.documentElement.clientWidth) / DESIGN_WIDTH);
+    return { scale, viewHeight: window.innerHeight / scale };
+  };
+  const [size, setSize] = useState(calc);
+
+  useEffect(() => {
+    const onResize = () => setSize(calc());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  return size;
 }
 
-const STEPS = [
-  {
-    badge: 'STEP 1',
-    label: '키워드 선택',
-    title: ['원하는 저축 혜택을 키워드로 골라요'],
-    desc: ['저축 목적에 따라 저축 기간을 고르고,', '현재 신분 · 핵심 혜택 · 은행 우대 조건을', '키워드 태그로 선택해요.'],
-    img: stepImg1,
-    imgClass: 'left-0 top-0 h-[134.68%] w-full',
-  },
-  {
-    badge: 'STEP 2',
-    label: '자격 요건 정보 입력 (로그인 후)',
-    locked: true,
-    title: ['자격 요건 필터링으로', '가입하지 못하는 상품은 걸러요'],
-    desc: ['나이 · 소득 · 거주 지역 등을 입력하면', '자격이 안 되는 상품은 추천에서 제외해요.'],
-    img: stepImg2,
-    imgClass: 'left-0 top-0 h-[134.68%] w-full',
-  },
-  {
-    badge: 'STEP 3',
-    label: '맞춤 저축상품 리스트',
-    title: ['맞춤 리스트로 한눈에 비교해요'],
-    desc: ['내 저축 목적에 맞는 상품만 모아', '원하는 기준으로 정렬하여 보여드려요.'],
-    img: stepImg3,
-    imgClass: 'left-0 top-0 h-[123.4%] w-full',
-  },
-];
+// 스크롤 위치에 따라 0 ~ count-1 단계 중 지금 단계를 알려준다. 단계마다 투명한 구간(sentinel)을 두고 화면 가운데를 지나는 구간을 찾는다.
+function useScrollStates(count) {
+  const [active, setActive] = useState(0);
+  const sentinels = useRef([]);
 
-function StepIntroSection() {
-  const ref = useScrollFadeIn();
-  const fit = useFitScale(800);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) setActive(Number(entry.target.dataset.index));
+        });
+      },
+      { rootMargin: '-50% 0px -50% 0px' },
+    );
+    sentinels.current.forEach((el) => el && observer.observe(el));
+    return () => observer.disconnect();
+  }, [count]);
+
+  const bindSentinel = (index) => (el) => {
+    sentinels.current[index] = el;
+  };
+  return [active, bindSentinel];
+}
+
+// 화면에 고정(sticky)된 채 스크롤 단계에 따라 내용이 바뀌는 섹션 틀. contentHeight는 내용의 디자인 높이.
+function ScrollStage({ steps, contentHeight, viewHeight, children }) {
+  const [active, bindSentinel] = useScrollStates(steps);
+  const fit = Math.max(MIN_FIT, Math.min(1, (viewHeight - HEADER_HEIGHT - 24) / contentHeight));
+  const total = viewHeight + (steps - 1) * STAGE_STEP;
 
   return (
-    <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-white py-[40px]">
-      <div style={{ zoom: fit }}>
-      <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[50px] font-bold leading-[1.35] text-ink`}>
-        단 <span className="text-brand">세 단계</span>로 나에게 맞는 저축상품을 바로 확인해요
-      </h2>
-      <p data-fade="item" className={`${FADE} mt-[50px] text-center text-[22px] text-ink`}>
-        간단한 정보 입력 후 자격요건 필터링을 거쳐 <b className="font-semibold">맞춤 리스트</b>를 제공받아요
-      </p>
-      <div className="relative mx-auto mt-[90px] flex w-[1424px] items-start gap-[52px]">
-        {STEPS.map((step) => (
-          <div
-            key={step.badge}
-            data-fade="item"
-            className={`${FADE} flex h-[557px] w-[440px] shrink-0 flex-col justify-between overflow-hidden rounded-[24px] border border-[#e6e8eb] bg-white p-[32px] shadow-[0px_4px_20px_0px_#0000000f]`}
-          >
-            <div className="flex flex-col gap-[12px]">
-              <div className="flex items-center gap-[8px]">
-                <span className="rounded-full border border-brand px-[14px] py-[6px] text-[14px] font-semibold text-brand">{step.badge}</span>
-                {step.locked && <img src={lockStep} alt="" className="h-[14px] w-[12px]" />}
-                <span className="whitespace-nowrap text-[14px] font-medium text-muted">{step.label}</span>
-              </div>
-              <p className="w-[376px] text-[24px] font-bold leading-[1.4] text-[#222]">
-                {step.title.map((line) => <span key={line} className="block">{line}</span>)}
-              </p>
-              <p className="w-[376px] text-[16px] leading-[1.55] text-muted">
-                {step.desc.map((line) => <span key={line} className="block">{line}</span>)}
-              </p>
-            </div>
-            <SmallFrame imgSrc={step.img} imgClass={step.imgClass} height={318} />
-          </div>
-        ))}
-        {[446, 938].map((left) => (
-          <div key={left} className="absolute size-[40px]" style={{ left, top: 155.5 }}>
-            <img src={arrowStep} alt="" className="absolute max-w-none" style={{ inset: '-40% -50% -60% -50%', width: '200%', height: '200%' }} />
-          </div>
-        ))}
+    <section className="relative" style={{ height: total }}>
+      {Array.from({ length: steps }, (_, i) => (
+        <div
+          key={i}
+          ref={bindSentinel(i)}
+          data-index={i}
+          className="pointer-events-none absolute left-0 w-full"
+          style={{ top: i * STAGE_STEP, height: i === steps - 1 ? total - i * STAGE_STEP : STAGE_STEP }}
+        />
+      ))}
+      <div className="sticky top-0 flex items-center justify-center overflow-hidden" style={{ height: viewHeight, paddingTop: HEADER_HEIGHT }}>
+        <div style={{ zoom: fit }}>{children(active)}</div>
       </div>
-          </div>
     </section>
   );
 }
+
+// 화면 높이를 꽉 채우는 일반 섹션 틀. 내용이 화면보다 크면 비율을 줄여 한 화면에 들어오게 한다.
+function FitSection({ viewHeight, contentHeight, children }) {
+  const ref = useScrollFadeIn();
+  const fit = Math.max(MIN_FIT, Math.min(1, (viewHeight - HEADER_HEIGHT - 24) / contentHeight));
+
+  return (
+    <section
+      ref={ref}
+      className="flex items-center justify-center overflow-hidden"
+      style={{ minHeight: viewHeight - HEADER_HEIGHT }}
+    >
+      <div style={{ zoom: fit }}>{children}</div>
+    </section>
+  );
+}
+
+// 같은 자리에 여러 장면을 겹쳐 두고 지금 단계의 것만 보여준다.
+function Layer({ show, className = '', children }) {
+  return (
+    <div
+      className={`col-start-1 row-start-1 transition-opacity duration-500 ease-out ${show ? 'opacity-100' : 'pointer-events-none opacity-0'} ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+// ───────────── 히어로 ─────────────
+
+const HERO_PROOFS = ['336개 저축상품 한 번에 비교', '자격요건 자동 필터링'];
+
+function HeroSection({ viewHeight }) {
+  const goToRecommend = useGoToRecommend();
+
+  return (
+    <FitSection viewHeight={viewHeight} contentHeight={700}>
+      <div className="relative h-[700px] w-[1920px] overflow-hidden">
+      <div className="absolute left-[240px] top-[150px] flex w-[754px] flex-col items-start">
+        <p data-fade="title" className={`${FADE} whitespace-nowrap text-[26px] font-medium leading-[1.4] text-[#8b95a1]`}>
+          아직도 아무 상품이나 가입하세요?
+        </p>
+        <h1
+          data-fade="item"
+          className={`${FADE} mt-[18px] whitespace-nowrap font-gmarket text-[70px] font-bold leading-[1.32] tracking-[-0.01em] text-[#191f28]`}
+        >
+          내 조건에 꼭 맞는<br />저축상품, <span className="text-brand">30초</span>면 찾아요
+        </h1>
+        <button
+          data-fade="item"
+          type="button"
+          onClick={goToRecommend}
+          className={`${FADE} mt-[52px] flex items-center gap-[10px] rounded-[16px] bg-brand py-[22px] pl-[36px] pr-[30px] text-[22px] font-bold leading-[1.2] text-white`}
+        >
+          내 조건으로 추천받기
+          <img src={ctaArrow} alt="" className="size-[22px]" />
+        </button>
+        <ul data-fade="item" className={`${FADE} mt-[20px] flex gap-[22px]`}>
+          {HERO_PROOFS.map((text) => (
+            <li key={text} className="flex items-center gap-[7px] whitespace-nowrap text-[16px] font-medium leading-[1.3] text-[#6b7684]">
+              <img src={heroCheck} alt="" className="size-[16px]" />
+              {text}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <img
+        data-fade="item"
+        src={heroPhone}
+        alt="추천 결과 화면이 담긴 스마트폰"
+        className={`${FADE} absolute left-[984px] top-[-260px] h-[1040px] w-[780px] max-w-none`}
+      />
+      <div className="pointer-events-none absolute bottom-0 left-0 h-[200px] w-full bg-linear-to-b from-white/0 to-white" />
+      </div>
+    </FitSection>
+  );
+}
+
+// ───────────── 단 세 단계 (STEP 1 → STEP 2 스크롤 전환) ─────────────
+
+function StepLabel({ badge, name }) {
+  return (
+    <div className="flex items-center gap-[9.4px]">
+      <span className="whitespace-nowrap rounded-full border-[1.7px] border-brand bg-[#f0fffe] px-[16.4px] py-[7px] text-[16.4px] font-semibold text-brand">
+        {badge}
+      </span>
+      <span className="whitespace-nowrap text-[17px] font-medium text-ink">{name}</span>
+    </div>
+  );
+}
+
+function StepText({ badge, name, title, desc }) {
+  return (
+    <div className="flex w-[399px] flex-col gap-[13.6px]">
+      <StepLabel badge={badge} name={name} />
+      <p className="w-[441px] text-[28.1px] font-bold leading-[1.4] text-[#222]">
+        {title.map((line) => <span key={line} className="block">{line}</span>)}
+      </p>
+      <p className="w-[441px] text-[18.76px] leading-[1.55] text-ink">
+        {desc.map((line) => <span key={line} className="block">{line}</span>)}
+      </p>
+    </div>
+  );
+}
+
+const STEP_SLIDES = [
+  {
+    badge: 'STEP 1',
+    name: '키워드 선택',
+    title: ['원하는 저축 혜택을', '키워드로 골라요'],
+    desc: ['저축 기간을 고르고, 현재 신분 · 핵심 혜택 ·', '은행 우대 조건을 키워드 태그로 선택해요.'],
+    img: step1Card,
+    imgWidth: 971,
+  },
+  {
+    badge: 'STEP 2',
+    name: '자격요건 필터링',
+    title: ['자격 요건 필터링으로 가입하지', '못하는 상품은 걸러요'],
+    desc: ['나이 · 소득 · 거주 지역 등을 입력하면 자격이', '안 되는 상품은 추천에서 제외해요.'],
+    img: step2Card,
+    imgWidth: 990,
+  },
+];
+
+function StepSection({ viewHeight }) {
+  return (
+    <ScrollStage steps={STEP_SLIDES.length} contentHeight={760} viewHeight={viewHeight}>
+      {(active) => (
+        <div className="w-[1920px] pb-[24px] pt-[24px]">
+          <h2 className="text-center text-[40px] font-bold leading-[1.35] text-ink">
+            단 <span className="text-brand">세 단계</span>로 나에게 맞는 저축상품을 바로 확인해요
+          </h2>
+          <p className="mt-[60px] text-center text-[24px] text-ink">
+            <b className="font-semibold">간단한 정보 입력</b> 후 <b className="font-semibold">자격요건 필터링</b>을 거쳐{' '}
+            <b className="font-semibold">맞춤 리스트</b>를 제공받아요
+          </p>
+          <div className="mx-auto mt-[100px] grid w-[1450px]">
+            {STEP_SLIDES.map((slide, i) => (
+              <Layer key={slide.badge} show={active === i}>
+                <div className="flex items-center gap-[80px]">
+                  <div className="h-[520px] w-[971px] shrink-0">
+                    <img src={slide.img} alt="" className="block h-[520px] max-w-none" style={{ width: slide.imgWidth }} />
+                  </div>
+                  <StepText {...slide} />
+                </div>
+              </Layer>
+            ))}
+          </div>
+        </div>
+      )}
+    </ScrollStage>
+  );
+}
+
+// STEP 3 은 전환 없이 한 번 나타난다.
+function StepListSection({ viewHeight }) {
+  return (
+    <FitSection viewHeight={viewHeight} contentHeight={800}>
+      <div data-fade="item" className={`${FADE} mx-auto flex w-[1450px] items-center gap-[80px]`}>
+        <StepText
+          badge="STEP 3"
+          name="맞춤 리스트"
+          title={['맞춤 리스트로 한눈에 비교해요']}
+          desc={['내 저축 목적에 맞는 상품만 모아', '원하는 기준으로 정렬하여 보여드려요.']}
+        />
+        <img src={step3List} alt="" className="block h-[774px] w-[971px] shrink-0" />
+      </div>
+    </FitSection>
+  );
+}
+
+// ───────────── 비교하는 기준 (로그인 없이 → 로그인 후 스크롤 전환) ─────────────
+
+const TAG_TONES = {
+  gray: 'bg-[#f2f3f5] text-[#333]',
+  blue: 'bg-[#e2f3fd] text-[#1664c0]',
+  teal: 'bg-[#e0fdf9] text-[#333]',
+};
 
 const COMPARE_ROWS = [
   {
     title: '단기 예치',
     period: '1개월 · 3개월',
     desc: ['잠깐 둘 돈은', '이자부터 챙겨요'],
-    headPadding: 'pt-[37px]',
-    cards: [
-      {
-        title: '파킹통장 - 최고금리순',
-        desc: ['최고금리와 적용 한도를 함께 보여줘서', '얼마까지 높은 이자를 받는지 바로 알 수 있어요.'],
-        img: compareParking,
-        imgClass: 'left-[-3.14%] top-[-23.91%] h-[217.1%] w-[106.27%]',
-      },
-      {
-        title: '단기 예적금 - 세후 실수령액순',
-        locked: true,
-        desc: ['이자소득세 15.4%를 떼고, 만기에 실제로 받는 금액 순으로 보여드려요.'],
-        img: compareShortAfterTax,
-        imgClass: 'left-[-2.63%] top-[-23.68%] h-[215.04%] w-[105.26%]',
-      },
-    ],
+    before: {
+      eyebrow: '파킹통장',
+      title: '최고금리순',
+      desc: ['최고금리와 적용 한도를 함께 보여줘요.', '얼마까지 높은 이자를 받는지 바로 알 수 있어요.'],
+      items: [
+        { tags: [['최고이율 중심', 'gray'], ['마케팅 동의 OK', 'blue']], name: '매일이자 Wa파킹통장', meta: '광주은행 · 기간 자유', value: '연 5.1%', caption: '한도 30만원' },
+        { tags: [['최고이율 중심', 'gray'], ['급여이체 우대', 'blue']], name: '스마트박스 통장', meta: 'SC제일은행 · 기간 자유', value: '연 5.0%', caption: '잔액의 50%까지' },
+      ],
+    },
+    after: {
+      eyebrow: '단기 예적금',
+      title: '세후 실수령액순',
+      desc: ['이자소득세 15.4%를 떼고,', '만기에 실제로 받는 금액 순으로 보여드려요.'],
+      items: [
+        { tags: [['최고이율 중심', 'gray'], ['마케팅 동의 OK', 'blue']], name: '헤이(hey) 정기예금', meta: 'Sh은행 · 3개월 만기', value: '302.3만원', caption: '연 3.4%' },
+        { tags: [['우대조건 간편', 'gray'], ['자동이체 우대', 'blue']], name: 'KB 특★한 적금', meta: 'KB국민은행 · 1·3개월 만기', value: '302.2만원', caption: '연 4.4%' },
+      ],
+    },
   },
   {
     title: '목돈 만들기',
     period: '6개월 · 1년 · 2년 · 3년',
     desc: ['오래 모을 돈은', '나와 맞는지부터 봐요'],
-    headPadding: 'pt-[22px]',
-    cards: [
-      {
-        title: '예적금 - 적합도순',
-        desc: ['고른 키워드와 우대 조건을 얼마나 충족하는지 점수로 매겨', '나와 잘 맞는 상품부터 보여드려요.'],
-        img: compareSavingFit,
-        imgClass: 'left-[-3.06%] top-[-23.87%] h-[253.15%] w-[106.11%]',
-      },
-      {
-        title: '예적금 - 세후 실수령액순',
-        locked: true,
-        desc: ['가입 자격이 안 되는 상품은 빼고, 만기에 실제로 받는 금액 순으로 보여드려요.'],
-        img: compareSavingAfterTax,
-        imgClass: 'left-[-2.64%] top-[-23.69%] h-[251.17%] w-[105.28%]',
-      },
-    ],
+    before: {
+      eyebrow: '예적금',
+      title: '적합도순',
+      desc: ['고른 키워드와 우대 조건을 얼마나 충족하는지', '점수로 매겨 나와 잘 맞는 상품부터 보여드려요.'],
+      items: [
+        { tags: [['비과세', 'gray'], ['정부기여금', 'teal']], name: '청년 미래 적금', meta: '정부 지원 · 3년 만기', value: '92%', caption: '적합도' },
+        { tags: [['급여이체 우대', 'blue']], name: '급여하나 월복리 적금', meta: '하나은행 · 1~3년 만기', value: '88%', caption: '적합도' },
+      ],
+    },
+    after: {
+      eyebrow: '예적금',
+      title: '세후 실수령액순',
+      desc: ['가입 자격이 안 되는 상품은 빼고,', '만기에 실제로 받는 금액 순으로 보여드려요.'],
+      items: [
+        { tags: [['비과세', 'gray'], ['정부기여금', 'teal']], name: '청년 내일 저축 계좌', meta: '정부 지원 · 3년 만기', value: '1,080만원', caption: '연 33.3%' },
+        { tags: [['우대조건 간편', 'gray'], ['마케팅 동의 OK', 'blue']], name: 'NH1934 월복리 적금', meta: 'NH농협은행 · 2년 만기', value: '748만원', caption: '세후 · 연 4.35%' },
+      ],
+    },
   },
 ];
 
-function CompareCard({ card }) {
+function LoginSwitch({ loggedIn }) {
+  const on = 'bg-[#222] text-white';
+  const off = 'text-[#999]';
   return (
-    <div
-      data-fade="item"
-      className={`${FADE} flex h-[401px] w-[590px] flex-col gap-[10px] overflow-hidden rounded-[20px] bg-white px-[24px] pb-[22px] pt-[20px] shadow-[0px_4px_20px_0px_#0000000f] ${card.locked ? 'border-[1.5px] border-brand' : 'border border-[#e6e8eb]'}`}
-    >
-      <div className="flex items-center gap-[8px]">
-        {card.locked && <img src={lockCard} alt="" className="h-[16.333px] w-[14px]" />}
-        <h3 className="whitespace-nowrap text-[21px] font-bold text-brand">{card.title}</h3>
-      </div>
-      <p className="w-[542px] text-[15px] leading-[1.5] text-muted">
-        {card.desc.map((line) => <span key={line} className="block">{line}</span>)}
-      </p>
-      <div className="relative h-[266px] w-[542px] shrink-0 rounded-[12px] border border-[#e6e8eb] shadow-[0px_4px_16px_0px_#0000000f]">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[12px]">
-          <img src={card.img} alt="" className={`absolute max-w-none ${card.imgClass}`} />
+    <div className="flex w-fit items-start gap-[4px] rounded-full bg-[#f2f3f5] p-[4px]">
+      <span className={`flex items-center rounded-full px-[12px] py-[6px] text-[13px] font-semibold leading-[1.45] ${loggedIn ? off : on}`}>
+        로그인 없이
+      </span>
+      <span className={`flex items-center gap-[4px] rounded-full px-[12px] py-[6px] text-[13px] font-semibold leading-[1.45] ${loggedIn ? on : off}`}>
+        <img src={loggedIn ? lockWhite : lockGray} alt="" className="size-[12.8px]" />
+        로그인 후
+      </span>
+    </div>
+  );
+}
+
+function CompareItem({ item, rank }) {
+  const first = rank === 1;
+  return (
+    <div className={`flex items-center gap-[18px] py-[20px] ${first ? 'border-b border-[#e9ecec]' : ''}`}>
+      <span className={`text-[20px] font-bold leading-[1.45] ${first ? 'text-[#222]' : 'text-[#a0a0a0]'}`}>{rank}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
+        <div className="flex gap-[5px]">
+          {item.tags.map(([text, tone]) => (
+            <span key={text} className={`whitespace-nowrap rounded-[5px] px-[8px] py-[3px] text-[13px] font-semibold leading-[1.45] ${TAG_TONES[tone]}`}>
+              {text}
+            </span>
+          ))}
         </div>
+        <p className="whitespace-nowrap text-[20px] font-semibold leading-[1.45] text-[#222]">{item.name}</p>
+        <p className="whitespace-nowrap text-[14px] leading-[1.45] text-[#888]">{item.meta}</p>
+      </div>
+      <div className="flex flex-col items-end gap-[2px] whitespace-nowrap text-right">
+        {first && <span className="rounded-full bg-[#e6faf7] px-[7px] py-[2px] text-[11px] font-bold leading-[1.45] text-brand-dark">정렬 기준</span>}
+        <p className="text-[30px] font-bold leading-[1.45] text-brand">{item.value}</p>
+        <p className="text-[14px] font-medium leading-[1.45] text-[#555]">{item.caption}</p>
       </div>
     </div>
   );
 }
 
-function CompareSection() {
-  const ref = useScrollFadeIn();
-  const fit = useFitScale(990);
-
+function CompareCard({ scene, loggedIn }) {
   return (
-    <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-white py-[40px]">
-      <div style={{ zoom: fit }}>
-      <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-ink`}>
-        잠깐 둘 돈과 오래 모을 돈,<br /><span className="text-brand">비교하는 기준</span>부터 달라요
-      </h2>
-      <div className="mx-auto mt-[24px] grid w-[1424px] grid-cols-[222px_590px_590px] gap-x-[22px] gap-y-[29px]">
-        <div />
-        <p className="text-[17px] font-bold text-brand-dark">로그인 없이 바로</p>
-        <p className="flex items-center gap-[7px] text-[17px] font-bold text-[#3d3d3d]">
-          <img src={lockHead} alt="" className="h-[15.167px] w-[13px]" />
-          로그인하면 한 단계 더
+    <div
+      className={`flex h-[358px] w-[1202px] items-center gap-[56px] border-[1.5px] border-[#e5e5e5] bg-white px-[48px] py-[44px] ${loggedIn ? 'rounded-[24px]' : 'rounded-[20px]'}`}
+    >
+      <div className="flex w-[420px] shrink-0 flex-col gap-[24px]">
+        <LoginSwitch loggedIn={loggedIn} />
+        <div className="flex flex-col gap-[4px] whitespace-nowrap leading-[1.45]">
+          <p className="text-[18px] font-semibold text-[#888]">{scene.eyebrow}</p>
+          <p className="text-[40px] font-bold text-[#222]">{scene.title}</p>
+        </div>
+        <p className="whitespace-nowrap text-[18px] leading-[1.45] text-[#666]">
+          {scene.desc.map((line) => <span key={line} className="block">{line}</span>)}
         </p>
-        {COMPARE_ROWS.map((row) => (
-          <React.Fragment key={row.title}>
-            <div className={`flex flex-col gap-[8px] ${row.headPadding}`}>
-              <p className="whitespace-nowrap text-[28px] font-bold text-[#222]">{row.title}</p>
-              <p className="whitespace-nowrap text-[16px] font-semibold text-brand-dark">{row.period}</p>
-              <p className="w-[200px] text-[16px] leading-[1.5] text-muted">
-                {row.desc.map((line) => <span key={line} className="block">{line}</span>)}
-              </p>
-            </div>
-            {row.cards.map((card) => <CompareCard key={card.title} card={card} />)}
-          </React.Fragment>
-        ))}
       </div>
-          </div>
-    </section>
+      <div className="min-w-0 flex-1 rounded-[18px] bg-[#f7f9f9] px-[28px] py-[6px]">
+        {scene.items.map((item, i) => <CompareItem key={item.name} item={item} rank={i + 1} />)}
+      </div>
+    </div>
   );
 }
+
+function CompareSection({ viewHeight }) {
+  return (
+    <ScrollStage steps={2} contentHeight={1284} viewHeight={viewHeight}>
+      {(active) => (
+        <div className="w-[1920px] pb-[80px] pt-[80px]">
+          <h2 className="text-center text-[40px] font-bold leading-[1.35] text-ink">
+            잠깐 둘 돈과 오래 모을 돈,<br /><span className="text-brand">비교하는 기준</span>부터 달라요
+          </h2>
+          <div className="mx-auto mt-[128px] flex w-[1424px] flex-col gap-[96px]">
+            {COMPARE_ROWS.map((row) => (
+              <div key={row.title} className="flex items-start gap-[22px]">
+                <div className="mt-[44px] flex w-[200px] shrink-0 flex-col gap-[8px] pt-[22px]">
+                  <p className="whitespace-nowrap text-[28px] font-bold text-[#222]">{row.title}</p>
+                  <p className="whitespace-nowrap text-[16px] font-semibold text-brand">{row.period}</p>
+                  <p className="text-[16px] leading-[1.5] text-muted">
+                    {row.desc.map((line) => <span key={line} className="block">{line}</span>)}
+                  </p>
+                </div>
+                <div className="mt-0 grid">
+                  <Layer show={active === 0}><CompareCard scene={row.before} loggedIn={false} /></Layer>
+                  <Layer show={active === 1}><CompareCard scene={row.after} loggedIn /></Layer>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div
+            className={`mt-[48px] flex items-center justify-center gap-[8px] transition-opacity duration-500 ${active === 1 ? 'opacity-100' : 'opacity-0'}`}
+          >
+            <img src={scrollHint} alt="" className="h-[28px] w-[20px]" />
+            <p className="whitespace-nowrap text-[15px] font-medium leading-[1.45] text-[#999]">로그인하면 이렇게 더 정확해져요</p>
+          </div>
+        </div>
+      )}
+    </ScrollStage>
+  );
+}
+
+// ───────────── 캘린더 · 이메일 알림 ─────────────
 
 const ALERT_TIMING_PILLS = ['마감 7, 3, 1일 전', '시작 전날, 당일', '만기 30, 7일 전'];
 
-function CalendarSection() {
-  const ref = useScrollFadeIn();
-  const fit = useFitScale(810);
-
+function CalendarSection({ viewHeight }) {
   return (
-    <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-white py-[40px]">
-      <div style={{ zoom: fit }}>
-      <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-ink`}>
-        청년이라 받을 수 있는 금융 혜택,<br /><span className="text-brand">마감 지나고 알면</span> 아깝잖아요
-      </h2>
-      <p data-fade="item" className={`${FADE} mt-[16px] text-center text-[22px] text-muted`}>
-        정부 청년 상품과 금융 지원 정책 일정을 <b className="font-semibold">Fin. 캘린더</b>에 모으고, 놓치기 전에 <b className="font-semibold">이메일</b>로 알려드려요
-      </p>
-      <div className="mx-auto mt-[48px] flex w-[1424px] items-start gap-[44px]">
-        <div data-fade="item" className={FADE}>
-          <BrowserFrame
-            width={900}
-            height={599}
-            radius={12.6}
-            barHeight={18}
-            dotSrc={dotLarge}
-            dotSize={6}
-            dotTop={5}
-            dotLefts={[11.6, 22.4, 33.2]}
-            screenTop={17}
-            screenHeight={581}
-            imgSrc={calendarScreen}
-            imgClass="left-0 top-0 h-[156.21%] w-full"
-          />
-        </div>
-        <div data-fade="item" className={`${FADE} flex w-[480px] shrink-0 flex-col gap-[20px]`}>
-          <div className="flex flex-col gap-[10px]">
-            <p className="text-[14px] font-semibold text-brand-dark">Fin. 캘린더</p>
-            <p className="text-[24px] font-bold leading-[1.4] text-[#222]">신청할 수 있는 일정만 골라 보여줘요</p>
-            <p className="text-[17px] leading-[1.55] text-muted">
-              <span className="block">시작 · 마감 · 만기 일정을 달력 한 장에 모았어요.</span>
-              <span className="block">내 조건 맞춤을 켜면 내가 신청할 수 없는 일정은 숨겨요.</span>
-            </p>
-          </div>
-          <div className="h-px w-[480px] bg-[#e6e8eb]" />
-          <div className="flex flex-col gap-[10px]">
-            <p className="text-[14px] font-semibold text-brand-dark">이메일 알림</p>
-            <p className="text-[24px] font-bold leading-[1.4] text-[#222]">알림은 한 번만 켜두세요</p>
-            <p className="text-[17px] leading-[1.55] text-muted">
-              <span className="block">챙기는 건 Y-Fin.이 할게요.</span>
-              <span className="block">중요한 날 오전 9시에 이메일로 알려드려요.</span>
-            </p>
-            <div className="flex gap-[8px]">
-              {ALERT_TIMING_PILLS.map((text) => (
-                <span key={text} className="whitespace-nowrap rounded-full border border-brand px-[14px] py-[6px] text-[14px] font-medium text-brand-dark">{text}</span>
-              ))}
-            </div>
-            <div className="flex h-[300px] w-[480px] items-center justify-center gap-[20px] rounded-[12px] bg-[#f2f3f5] py-[16px]">
-              <img src={emailDeadline} alt="마감 D-7 알림 메일" className="h-[268px] w-[183px] rounded-[6px] border border-[#e6e8eb] object-cover shadow-[0px_4px_12px_0px_#00000014]" />
-              <img src={emailMaturity} alt="만기 D-30 알림 메일" className="h-[268px] w-[175px] rounded-[6px] border border-[#e6e8eb] object-cover shadow-[0px_4px_12px_0px_#00000014]" />
-            </div>
-          </div>
+    <FitSection viewHeight={viewHeight} contentHeight={1100}>
+      <div className="relative h-[1100px] w-[1920px]">
+      <div className="absolute left-0 top-[80px] w-full text-center text-ink">
+        <h2 data-fade="title" className={`${FADE} text-[40px] font-bold leading-[1.35]`}>
+          청년이라 받을 수 있는 금융 혜택,<br /><span className="text-brand">마감 지나고 알면</span> 아깝잖아요
+        </h2>
+        <p data-fade="item" className={`${FADE} mt-[80px] text-[22px]`}>
+          정부 청년 상품과 금융 지원 정책 일정을 <b className="font-semibold">Fin. 캘린더</b>에 모으고, 놓치기 전에{' '}
+          <b className="font-semibold">이메일</b>로 알려드려요
+        </p>
+      </div>
+
+      <div data-fade="item" className={`${FADE} absolute left-[248px] top-[415px] flex w-[1424px] items-center gap-[80px]`}>
+        <img src={calendarScreen} alt="Fin. 캘린더 화면" className="block h-[599px] w-[900px] shrink-0" />
+        <div className="flex w-[454px] flex-col gap-[14px] py-[41px]">
+          <StepLabel badge="Fin. 캘린더" name="신청 일정 모아보기" />
+          <p className="w-[439px] text-[28px] font-bold leading-[1.4] text-[#222]">신청할 수 있는 일정만 골라 보여줘요</p>
+          <p className="w-[439px] text-[18.64px] leading-[1.55] text-ink">
+            <span className="block">시작 · 마감 · 만기 일정을 달력 한 장에 모았어요.</span>
+            <span className="block">내 조건 맞춤을 켜면 내가 신청할 수 없는 일정은 숨겨요.</span>
+          </p>
         </div>
       </div>
-          </div>
-    </section>
+      </div>
+    </FitSection>
   );
 }
 
-const MYPAGE_CARDS = [
+// 이메일 알림 예시 (캘린더 섹션 바로 아래 화면)
+function EmailSection({ viewHeight }) {
+  return (
+    <FitSection viewHeight={viewHeight} contentHeight={560}>
+      <div className="relative h-[502px] w-[1920px]">
+      <img data-fade="item" src={emailDeadline} alt="마감 D-7 알림 메일" className={`${FADE} absolute left-[253px] top-0 h-[442px] w-[427px]`} />
+      <img data-fade="item" src={emailMaturity} alt="만기 D-30 알림 메일" className={`${FADE} absolute left-[721px] top-0 h-[502px] w-[427px]`} />
+      <div data-fade="item" className={`${FADE} absolute left-[1228px] top-[79px] flex w-[480px] flex-col gap-[13.6px]`}>
+        <StepLabel badge="이메일 알림" name="마감 · 만기 알림" />
+        <p className="text-[28.1px] font-bold leading-[1.4] text-[#222]">알림은 한 번만 켜두세요</p>
+        <p className="text-[18.76px] leading-[1.55] text-ink">
+          <span className="block">챙기는 건 Y-Fin.이 할게요.</span>
+          <span className="block">중요한 날 오전 9시에 이메일로 알려드려요.</span>
+        </p>
+        <div className="flex gap-[8px]">
+          {ALERT_TIMING_PILLS.map((text) => (
+            <span key={text} className="whitespace-nowrap rounded-full bg-[#f2f3f5] px-[14px] py-[6px] text-[14px] font-medium text-[#333]">{text}</span>
+          ))}
+        </div>
+      </div>
+      </div>
+    </FitSection>
+  );
+}
+
+// ───────────── 마이페이지 (찜 → 내 알림 → 개인 정보 스크롤 전환) ─────────────
+
+const MYPAGE_SLIDES = [
   {
     label: '찜해둔 Fin.',
     title: '고민되는 상품은 찜해두고 천천히',
     desc: ['찜한 상품은 나란히 놓고 수익률을 비교해요.', '가입 상품은 만기 수익을 계산하고 다음 추천도 받아요.'],
     img: mypageLiked,
-    imgClass: 'left-0 top-0 h-full w-full',
+    top: 52,
   },
   {
     label: '내 알림',
     title: '켜둔 알림은 한눈에, 끄는 건 한 번에',
     desc: ['설정해둔 알림과 다가오는 발송 일정을 확인하고,', '필요 없는 알림은 바로 끌 수 있어요.'],
     img: mypageAlerts,
-    imgClass: 'left-0 top-0 h-[139.92%] w-full',
+    top: 248,
   },
   {
     label: '개인 정보',
     title: '한 번 입력하면 다음 추천은 더 빨라요',
     desc: ['저장해둔 정보가 다음 추천 시 자동으로 채워져요.', '업데이트된 정보는 마이페이지에서 수정해요.'],
     img: mypageInfo,
-    imgClass: 'left-0 top-0 h-[117.12%] w-full',
+    top: 444,
   },
 ];
 
-function MyPageSection() {
-  const ref = useScrollFadeIn();
-  const fit = useFitScale(850);
+function MyPageSection({ viewHeight }) {
+  return (
+    <ScrollStage steps={MYPAGE_SLIDES.length} contentHeight={1014} viewHeight={viewHeight}>
+      {(active) => (
+        <div className="w-[1920px] pb-[80px] pt-[80px]">
+          <h2 className="text-center text-[40px] font-bold leading-[1.35] text-ink">
+            찜한 상품부터 개인 정보까지,<br />내 저축은 <span className="text-brand">마이페이지</span> 한 곳에서 관리해요
+          </h2>
+          <div className="relative ml-[311px] mt-[99px] h-[647px] w-[1335px]">
+            <div className="grid h-[647px] w-[879px]">
+              {MYPAGE_SLIDES.map((slide, i) => (
+                <Layer key={slide.label} show={active === i}>
+                  <img src={slide.img} alt="" className="block h-[647px] w-[879px]" />
+                </Layer>
+              ))}
+            </div>
+            {MYPAGE_SLIDES.map((slide, i) => (
+              <div
+                key={slide.label}
+                className={`absolute left-[959px] flex w-[376px] flex-col gap-[12px] transition-opacity duration-500 ease-out ${active === i ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+                style={{ top: slide.top }}
+              >
+                <p className="text-[14px] font-semibold text-brand">{slide.label}</p>
+                <p className="text-[24px] font-bold leading-[1.4] text-[#222]">{slide.title}</p>
+                <p className="text-[16px] leading-[1.55] text-ink">
+                  {slide.desc.map((line) => <span key={line} className="block">{line}</span>)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </ScrollStage>
+  );
+}
+
+// ───────────── 마지막 CTA ─────────────
+
+function CtaSection({ viewHeight }) {
   const navigate = useNavigate();
   const { accessToken, isInitialized } = useAuth();
   const goToRecommend = useGoToRecommend();
-  // 이미 로그인한 사람에게는 회원가입 버튼이 의미가 없다. 로그인 여부가 확정되기 전에는 깜빡이지 않게 숨긴다.
-  const showSignupButton = isInitialized && !accessToken;
+  // 이미 로그인한 사람에게는 회원가입 링크가 의미가 없다. 로그인 여부가 확정되기 전에는 깜빡이지 않게 숨긴다.
+  const showSignupLink = isInitialized && !accessToken;
 
   return (
-    <section ref={ref} className="flex min-h-screen w-full flex-col justify-center bg-linear-to-b from-white to-brand-tint py-[40px]">
-      <div style={{ zoom: fit }}>
-      <h2 data-fade="title" className={`${FADE} text-center font-gmarket text-[40px] font-bold leading-[1.35] text-ink`}>
-        찜한 상품부터 개인 정보까지,<br />내 저축은 <span className="text-brand">마이페이지</span> 한 곳에서 관리해요
+    <FitSection viewHeight={viewHeight} contentHeight={320}>
+      <div className="flex w-[1920px] flex-col items-center">
+      <h2 data-fade="title" className={`${FADE} text-[64px] font-bold leading-[1.3] text-[#191f28]`}>
+        <span className="text-brand">30초</span>면 충분해요
       </h2>
-      <div className="mx-auto mt-[48px] flex w-[1424px] items-start gap-[52px]">
-        {MYPAGE_CARDS.map((card) => (
-          <div
-            key={card.label}
-            data-fade="item"
-            className={`${FADE} flex h-[486px] w-[440px] shrink-0 flex-col justify-between overflow-hidden rounded-[24px] border border-[#e6e8eb] bg-white p-[32px] shadow-[0px_4px_20px_0px_#0000000f]`}
-          >
-            <div className="flex h-[133px] flex-col gap-[12px]">
-              <p className="text-[14px] font-semibold text-brand-dark">{card.label}</p>
-              <p className="w-[376px] text-[24px] font-bold leading-[1.4] text-[#222]">{card.title}</p>
-              <p className="w-[376px] text-[16px] leading-[1.55] text-muted">
-                {card.desc.map((line) => <span key={line} className="block">{line}</span>)}
-              </p>
-            </div>
-            <SmallFrame imgSrc={card.img} imgClass={card.imgClass} height={295} />
-          </div>
-        ))}
-      </div>
-      <div
+      <p data-fade="item" className={`${FADE} mt-[16px] text-[22px] font-medium leading-[1.4] text-[#6b7684]`}>
+        로그인 없이 지금 바로, 나에게 맞는 저축상품을 확인해보세요
+      </p>
+      <button
         data-fade="item"
-        className={`${FADE} mx-auto mt-[44px] flex w-[1424px] items-center justify-between rounded-[24px] bg-linear-to-r from-[#d8f7f1] to-brand-tint py-[32px] pl-[56px] pr-[40px]`}
+        type="button"
+        onClick={goToRecommend}
+        className={`${FADE} mt-[48px] flex items-center gap-[10px] rounded-[16px] bg-brand py-[22px] pl-[36px] pr-[30px] text-[22px] font-bold leading-[1.2] text-white`}
       >
-        <div className="flex flex-col gap-[6px] whitespace-nowrap">
-          <p className="font-gmarket text-[30px] font-bold text-[#222]">30초면 충분해요</p>
-          <p className="text-[18px] text-[#3d3d3d]">로그인 없이 지금 바로, 나에게 맞는 저축상품을 확인해보세요</p>
-        </div>
-        <div className="flex items-center gap-[12px]">
-          {showSignupButton && (
-            <button
-              type="button"
-              onClick={() => navigate('/login')}
-              className="whitespace-nowrap rounded-full border-[1.5px] border-brand bg-white px-[28px] py-[17px] text-[18px] font-semibold text-brand-dark"
-            >
-              회원가입하고 실수령액까지 보기
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={goToRecommend}
-            className="flex items-center gap-[10px] whitespace-nowrap rounded-full bg-brand py-[18px] pl-[32px] pr-[28px] text-[20px] font-bold text-white"
-          >
-            내 조건 맞춤 추천 받기
-            <img src={arrowCta} alt="" className="h-[12px] w-[14px]" />
-          </button>
-        </div>
+        내 조건으로 추천받기
+        <img src={ctaArrow} alt="" className="size-[22px]" />
+      </button>
+      {showSignupLink && (
+        <button
+          data-fade="item"
+          type="button"
+          onClick={() => navigate('/login')}
+          className={`${FADE} mt-[22px] flex items-center gap-[4px] text-[18px] font-semibold text-[#4e5968]`}
+        >
+          회원가입하고 실수령액까지 보기
+          <img src={ctaChevron} alt="" className="size-[16px]" />
+        </button>
+      )}
       </div>
-          </div>
-    </section>
+    </FitSection>
   );
 }
