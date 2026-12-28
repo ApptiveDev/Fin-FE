@@ -128,7 +128,7 @@ function FitSection({ viewHeight, contentHeight, children }) {
     <section
       ref={ref}
       className="flex items-center justify-center overflow-hidden"
-      style={{ minHeight: viewHeight, paddingTop: HEADER_HEIGHT }}
+      style={{ minHeight: viewHeight - HEADER_HEIGHT }}
     >
       <div style={{ zoom: fit }}>{children}</div>
     </section>
@@ -154,9 +154,9 @@ function HeroSection({ viewHeight }) {
   const goToRecommend = useGoToRecommend();
 
   return (
-    <FitSection viewHeight={viewHeight} contentHeight={760}>
-      <div className="relative h-[760px] w-[1920px] overflow-hidden">
-      <div className="absolute left-[240px] top-[180px] flex w-[754px] flex-col items-start">
+    <FitSection viewHeight={viewHeight} contentHeight={700}>
+      <div className="relative h-[700px] w-[1920px] overflow-hidden">
+      <div className="absolute left-[240px] top-[150px] flex w-[754px] flex-col items-start">
         <p data-fade="title" className={`${FADE} whitespace-nowrap text-[26px] font-medium leading-[1.4] text-[#8b95a1]`}>
           아직도 아무 상품이나 가입하세요?
         </p>
@@ -189,7 +189,7 @@ function HeroSection({ viewHeight }) {
         data-fade="item"
         src={heroPhone}
         alt="추천 결과 화면이 담긴 스마트폰"
-        className={`${FADE} absolute left-[984px] top-[-230px] h-[1040px] w-[780px] max-w-none`}
+        className={`${FADE} absolute left-[984px] top-[-260px] h-[1040px] w-[780px] max-w-none`}
       />
       <div className="pointer-events-none absolute bottom-0 left-0 h-[200px] w-full bg-linear-to-b from-white/0 to-white" />
       </div>
