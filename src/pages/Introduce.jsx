@@ -27,6 +27,8 @@ const MIN_WIDTH = 960;
 const STAGE_STEP = 650;
 // 화면 위에 고정된 헤더가 가리는 높이(디자인 px). 고정되는 섹션은 이만큼 아래에서 시작한다.
 const HEADER_HEIGHT = 72;
+// 화면이 아주 낮아도 내용을 이 비율보다 더 줄이지는 않는다(글자가 너무 작아지기 때문).
+const MIN_FIT = 0.55;
 const FADE = 'opacity-0 translate-y-6 transition-all duration-700 ease-out';
 
 export default function IntroducePage() {
@@ -37,13 +39,14 @@ export default function IntroducePage() {
       <div style={{ minWidth: `${MIN_WIDTH}px` }}>
         <div style={{ zoom: scale }}>
           <div className="mx-auto w-[1920px] bg-white">
-            <HeroSection />
+            <HeroSection viewHeight={viewHeight} />
             <StepSection viewHeight={viewHeight} />
-            <StepListSection />
+            <StepListSection viewHeight={viewHeight} />
             <CompareSection viewHeight={viewHeight} />
-            <CalendarSection />
+            <CalendarSection viewHeight={viewHeight} />
+            <EmailSection viewHeight={viewHeight} />
             <MyPageSection viewHeight={viewHeight} />
-            <CtaSection />
+            <CtaSection viewHeight={viewHeight} />
           </div>
         </div>
       </div>
@@ -95,7 +98,7 @@ function useScrollStates(count) {
 // 화면에 고정(sticky)된 채 스크롤 단계에 따라 내용이 바뀌는 섹션 틀. contentHeight는 내용의 디자인 높이.
 function ScrollStage({ steps, contentHeight, viewHeight, children }) {
   const [active, bindSentinel] = useScrollStates(steps);
-  const fit = Math.min(1, (viewHeight - HEADER_HEIGHT - 24) / contentHeight);
+  const fit = Math.max(MIN_FIT, Math.min(1, (viewHeight - HEADER_HEIGHT - 24) / contentHeight));
   const total = viewHeight + (steps - 1) * STAGE_STEP;
 
   return (
@@ -116,6 +119,22 @@ function ScrollStage({ steps, contentHeight, viewHeight, children }) {
   );
 }
 
+// 화면 높이를 꽉 채우는 일반 섹션 틀. 내용이 화면보다 크면 비율을 줄여 한 화면에 들어오게 한다.
+function FitSection({ viewHeight, contentHeight, children }) {
+  const ref = useScrollFadeIn();
+  const fit = Math.max(MIN_FIT, Math.min(1, (viewHeight - HEADER_HEIGHT - 24) / contentHeight));
+
+  return (
+    <section
+      ref={ref}
+      className="flex items-center justify-center overflow-hidden"
+      style={{ minHeight: viewHeight, paddingTop: HEADER_HEIGHT }}
+    >
+      <div style={{ zoom: fit }}>{children}</div>
+    </section>
+  );
+}
+
 // 같은 자리에 여러 장면을 겹쳐 두고 지금 단계의 것만 보여준다.
 function Layer({ show, className = '', children }) {
   return (
@@ -131,13 +150,13 @@ function Layer({ show, className = '', children }) {
 
 const HERO_PROOFS = ['336개 저축상품 한 번에 비교', '자격요건 자동 필터링'];
 
-function HeroSection() {
-  const ref = useScrollFadeIn();
+function HeroSection({ viewHeight }) {
   const goToRecommend = useGoToRecommend();
 
   return (
-    <section ref={ref} className="relative h-[1080px] w-[1920px] overflow-hidden">
-      <div className="absolute left-[240px] top-[340px] flex w-[754px] flex-col items-start">
+    <FitSection viewHeight={viewHeight} contentHeight={760}>
+      <div className="relative h-[760px] w-[1920px] overflow-hidden">
+      <div className="absolute left-[240px] top-[180px] flex w-[754px] flex-col items-start">
         <p data-fade="title" className={`${FADE} whitespace-nowrap text-[26px] font-medium leading-[1.4] text-[#8b95a1]`}>
           아직도 아무 상품이나 가입하세요?
         </p>
@@ -170,10 +189,11 @@ function HeroSection() {
         data-fade="item"
         src={heroPhone}
         alt="추천 결과 화면이 담긴 스마트폰"
-        className={`${FADE} absolute left-[984px] top-[40px] h-[1040px] w-[780px] max-w-none`}
+        className={`${FADE} absolute left-[984px] top-[-230px] h-[1040px] w-[780px] max-w-none`}
       />
-      <div className="pointer-events-none absolute bottom-0 left-0 h-[260px] w-full bg-linear-to-b from-white/0 to-white" />
-    </section>
+      <div className="pointer-events-none absolute bottom-0 left-0 h-[200px] w-full bg-linear-to-b from-white/0 to-white" />
+      </div>
+    </FitSection>
   );
 }
 
@@ -254,11 +274,9 @@ function StepSection({ viewHeight }) {
 }
 
 // STEP 3 은 전환 없이 한 번 나타난다.
-function StepListSection() {
-  const ref = useScrollFadeIn();
-
+function StepListSection({ viewHeight }) {
   return (
-    <section ref={ref} className="pb-[160px] pt-[120px]">
+    <FitSection viewHeight={viewHeight} contentHeight={800}>
       <div data-fade="item" className={`${FADE} mx-auto flex w-[1450px] items-center gap-[80px]`}>
         <StepText
           badge="STEP 3"
@@ -268,7 +286,7 @@ function StepListSection() {
         />
         <img src={step3List} alt="" className="block h-[774px] w-[971px] shrink-0" />
       </div>
-    </section>
+    </FitSection>
   );
 }
 
@@ -433,11 +451,10 @@ function CompareSection({ viewHeight }) {
 
 const ALERT_TIMING_PILLS = ['마감 7, 3, 1일 전', '시작 전날, 당일', '만기 30, 7일 전'];
 
-function CalendarSection() {
-  const ref = useScrollFadeIn();
-
+function CalendarSection({ viewHeight }) {
   return (
-    <section ref={ref} className="relative mx-auto h-[1895px] w-[1920px]">
+    <FitSection viewHeight={viewHeight} contentHeight={1100}>
+      <div className="relative h-[1100px] w-[1920px]">
       <div className="absolute left-0 top-[80px] w-full text-center text-ink">
         <h2 data-fade="title" className={`${FADE} text-[40px] font-bold leading-[1.35]`}>
           청년이라 받을 수 있는 금융 혜택,<br /><span className="text-brand">마감 지나고 알면</span> 아깝잖아요
@@ -459,10 +476,19 @@ function CalendarSection() {
           </p>
         </div>
       </div>
+      </div>
+    </FitSection>
+  );
+}
 
-      <img data-fade="item" src={emailDeadline} alt="마감 D-7 알림 메일" className={`${FADE} absolute left-[253px] top-[1174px] h-[442px] w-[427px]`} />
-      <img data-fade="item" src={emailMaturity} alt="만기 D-30 알림 메일" className={`${FADE} absolute left-[721px] top-[1313px] h-[502px] w-[427px]`} />
-      <div data-fade="item" className={`${FADE} absolute left-[1228px] top-[1392px] flex w-[480px] flex-col gap-[13.6px]`}>
+// 이메일 알림 예시 (캘린더 섹션 바로 아래 화면)
+function EmailSection({ viewHeight }) {
+  return (
+    <FitSection viewHeight={viewHeight} contentHeight={700}>
+      <div className="relative h-[660px] w-[1920px]">
+      <img data-fade="item" src={emailDeadline} alt="마감 D-7 알림 메일" className={`${FADE} absolute left-[253px] top-0 h-[442px] w-[427px]`} />
+      <img data-fade="item" src={emailMaturity} alt="만기 D-30 알림 메일" className={`${FADE} absolute left-[721px] top-[139px] h-[502px] w-[427px]`} />
+      <div data-fade="item" className={`${FADE} absolute left-[1228px] top-[218px] flex w-[480px] flex-col gap-[13.6px]`}>
         <StepLabel badge="이메일 알림" name="마감 · 만기 알림" />
         <p className="text-[28.1px] font-bold leading-[1.4] text-[#222]">알림은 한 번만 켜두세요</p>
         <p className="text-[18.76px] leading-[1.55] text-ink">
@@ -475,7 +501,8 @@ function CalendarSection() {
           ))}
         </div>
       </div>
-    </section>
+      </div>
+    </FitSection>
   );
 }
 
@@ -543,8 +570,7 @@ function MyPageSection({ viewHeight }) {
 
 // ───────────── 마지막 CTA ─────────────
 
-function CtaSection() {
-  const ref = useScrollFadeIn();
+function CtaSection({ viewHeight }) {
   const navigate = useNavigate();
   const { accessToken, isInitialized } = useAuth();
   const goToRecommend = useGoToRecommend();
@@ -552,7 +578,8 @@ function CtaSection() {
   const showSignupLink = isInitialized && !accessToken;
 
   return (
-    <section ref={ref} className="flex h-[671px] flex-col items-center pt-[160px]">
+    <FitSection viewHeight={viewHeight} contentHeight={320}>
+      <div className="flex w-[1920px] flex-col items-center">
       <h2 data-fade="title" className={`${FADE} text-[64px] font-bold leading-[1.3] text-[#191f28]`}>
         <span className="text-brand">30초</span>면 충분해요
       </h2>
@@ -579,6 +606,7 @@ function CtaSection() {
           <img src={ctaChevron} alt="" className="size-[16px]" />
         </button>
       )}
-    </section>
+      </div>
+    </FitSection>
   );
 }
