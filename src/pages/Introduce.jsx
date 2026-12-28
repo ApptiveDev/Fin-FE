@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useGoToRecommend from '../hooks/UseGoToRecommend';
 import useScrollFadeIn from '../hooks/UseScrollFadeIn';
-import usePageScale from '../hooks/UsePageScale';
-import PhoneAnimation from '../components/phone_motion';
+import heroPhone from '../assets/introduce/hero-phone.png';
+import heroCheck from '../assets/introduce/hero-check.svg';
 import step1Card from '../assets/introduce/step1-card.png';
 import step2Card from '../assets/introduce/step2-card.png';
 import step3List from '../assets/introduce/step3-list.png';
@@ -30,21 +30,14 @@ const HEADER_HEIGHT = 72;
 const FADE = 'opacity-0 translate-y-6 transition-all duration-700 ease-out';
 
 export default function IntroducePage() {
-  usePageScale(1400, MIN_WIDTH);
   const { scale, viewHeight } = useDesignScale();
 
   return (
     <main className="flex-1">
-      {/* 히어로는 기존 크기 규칙(1400 기준)을 그대로 쓴다. */}
-      <div style={{ minWidth: '1400px' }}>
-        <div style={{ zoom: 'var(--page-scale, 1)' }}>
-          <IntroduceSection />
-        </div>
-      </div>
-
       <div style={{ minWidth: `${MIN_WIDTH}px` }}>
         <div style={{ zoom: scale }}>
           <div className="mx-auto w-[1920px] bg-white">
+            <HeroSection />
             <StepSection viewHeight={viewHeight} />
             <StepListSection />
             <CompareSection viewHeight={viewHeight} />
@@ -134,27 +127,53 @@ function Layer({ show, className = '', children }) {
   );
 }
 
-function IntroduceSection() {
+// ───────────── 히어로 ─────────────
+
+const HERO_PROOFS = ['336개 저축상품 한 번에 비교', '자격요건 자동 필터링'];
+
+function HeroSection() {
   const ref = useScrollFadeIn();
+  const goToRecommend = useGoToRecommend();
 
   return (
-    <div ref={ref} className="w-full h-screen bg-linear-to-b from-brand-tint to-[#FFFFFF] flex flex-col items-center justify-center text-center px-6">
-      <h1
-        data-fade="title"
-        className="opacity-0 translate-y-6 transition-all duration-700 ease-out font-gmarket text-[45px] font-extrabold text-[#292929] mb-2 leading-tight tracking-tight"
-      >
-        아직도 아무 상품이나 가입하세요?
-      </h1>
-      <p
-        data-fade="item"
-        className="opacity-0 translate-y-6 transition-all duration-700 ease-out font-gmarket text-[22px] font-medium text-brand leading-relaxed max-w-3xl"
-      >
-        30초 만에 원하는 금융상품을 찾는 청년 금융 소울메이트, y-Fin.
-      </p>
-      <div className="mt-10 w-full max-w-150">
-        <PhoneAnimation />
+    <section ref={ref} className="relative h-[1080px] w-[1920px] overflow-hidden">
+      <div className="absolute left-[240px] top-[340px] flex w-[754px] flex-col items-start">
+        <p data-fade="title" className={`${FADE} whitespace-nowrap text-[26px] font-medium leading-[1.4] text-[#8b95a1]`}>
+          아직도 아무 상품이나 가입하세요?
+        </p>
+        <h1
+          data-fade="item"
+          className={`${FADE} mt-[18px] whitespace-nowrap font-gmarket text-[70px] font-bold leading-[1.32] tracking-[-0.01em] text-[#191f28]`}
+        >
+          내 조건에 꼭 맞는<br />저축상품, <span className="text-brand">30초</span>면 찾아요
+        </h1>
+        <button
+          data-fade="item"
+          type="button"
+          onClick={goToRecommend}
+          className={`${FADE} mt-[52px] flex items-center gap-[10px] rounded-[16px] bg-brand py-[22px] pl-[36px] pr-[30px] text-[22px] font-bold leading-[1.2] text-white`}
+        >
+          내 조건으로 추천받기
+          <img src={ctaArrow} alt="" className="size-[22px]" />
+        </button>
+        <ul data-fade="item" className={`${FADE} mt-[20px] flex gap-[22px]`}>
+          {HERO_PROOFS.map((text) => (
+            <li key={text} className="flex items-center gap-[7px] whitespace-nowrap text-[16px] font-medium leading-[1.3] text-[#6b7684]">
+              <img src={heroCheck} alt="" className="size-[16px]" />
+              {text}
+            </li>
+          ))}
+        </ul>
       </div>
-    </div>
+
+      <img
+        data-fade="item"
+        src={heroPhone}
+        alt="추천 결과 화면이 담긴 스마트폰"
+        className={`${FADE} absolute left-[984px] top-[40px] h-[1040px] w-[780px] max-w-none`}
+      />
+      <div className="pointer-events-none absolute bottom-0 left-0 h-[260px] w-full bg-linear-to-b from-white/0 to-white" />
+    </section>
   );
 }
 
