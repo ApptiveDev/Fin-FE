@@ -36,7 +36,7 @@ export default function IntroducePage() {
 
   return (
     <main className="flex-1">
-      <div style={{ minWidth: `${MIN_WIDTH}px` }}>
+      <div className="overflow-x-clip" style={{ minWidth: `${MIN_WIDTH}px` }}>
         <div style={{ zoom: scale }}>
           <div className="mx-auto w-[1920px] bg-white">
             <HeroSection viewHeight={viewHeight} />
@@ -57,7 +57,7 @@ export default function IntroducePage() {
 // 창 너비에 맞춘 축소 비율과, 그 비율을 적용한 뒤의 화면 높이(디자인 px)를 돌려준다.
 function useDesignScale() {
   const calc = () => {
-    const scale = Math.min(1, Math.max(MIN_WIDTH, window.innerWidth) / DESIGN_WIDTH);
+    const scale = Math.min(1, Math.max(MIN_WIDTH, document.documentElement.clientWidth) / DESIGN_WIDTH);
     return { scale, viewHeight: window.innerHeight / scale };
   };
   const [size, setSize] = useState(calc);
