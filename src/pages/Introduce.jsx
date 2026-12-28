@@ -484,11 +484,11 @@ function CalendarSection({ viewHeight }) {
 // 이메일 알림 예시 (캘린더 섹션 바로 아래 화면)
 function EmailSection({ viewHeight }) {
   return (
-    <FitSection viewHeight={viewHeight} contentHeight={700}>
-      <div className="relative h-[660px] w-[1920px]">
+    <FitSection viewHeight={viewHeight} contentHeight={560}>
+      <div className="relative h-[502px] w-[1920px]">
       <img data-fade="item" src={emailDeadline} alt="마감 D-7 알림 메일" className={`${FADE} absolute left-[253px] top-0 h-[442px] w-[427px]`} />
-      <img data-fade="item" src={emailMaturity} alt="만기 D-30 알림 메일" className={`${FADE} absolute left-[721px] top-[139px] h-[502px] w-[427px]`} />
-      <div data-fade="item" className={`${FADE} absolute left-[1228px] top-[218px] flex w-[480px] flex-col gap-[13.6px]`}>
+      <img data-fade="item" src={emailMaturity} alt="만기 D-30 알림 메일" className={`${FADE} absolute left-[721px] top-0 h-[502px] w-[427px]`} />
+      <div data-fade="item" className={`${FADE} absolute left-[1228px] top-[79px] flex w-[480px] flex-col gap-[13.6px]`}>
         <StepLabel badge="이메일 알림" name="마감 · 만기 알림" />
         <p className="text-[28.1px] font-bold leading-[1.4] text-[#222]">알림은 한 번만 켜두세요</p>
         <p className="text-[18.76px] leading-[1.55] text-ink">
