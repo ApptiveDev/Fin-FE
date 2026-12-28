@@ -25,11 +25,23 @@ const DESIGN_WIDTH = 1920;
 const MIN_WIDTH = 960;
 // 스크롤로 화면이 바뀌는 섹션에서, 한 단계를 넘기는 데 필요한 스크롤 길이(디자인 px).
 const STAGE_STEP = 650;
+// 마지막 단계가 보인 뒤, 다음 섹션으로 넘어가기 전에 더 머무는 스크롤 길이(디자인 px).
+const STAGE_HOLD = 500;
 // 화면 위에 고정된 헤더가 가리는 높이(디자인 px). 고정되는 섹션은 이만큼 아래에서 시작한다.
 const HEADER_HEIGHT = 72;
 // 화면이 아주 낮아도 내용을 이 비율보다 더 줄이지는 않는다(글자가 너무 작아지기 때문).
 const MIN_FIT = 0.55;
 const FADE = 'opacity-0 translate-y-6 transition-all duration-700 ease-out';
+// STEP 섹션의 내용 높이(디자인 px). 다른 섹션 글씨를 STEP과 같은 크기로 보이게 맞추는 기준이다.
+const STEP_CONTENT_HEIGHT = 760;
+
+// 내용을 한 화면에 맞추는 축소 비율(디자인 px 기준 높이).
+function fitFor(viewHeight, contentHeight) {
+  return Math.max(MIN_FIT, Math.min(1, (viewHeight - HEADER_HEIGHT - 24) / contentHeight));
+}
+
+// STEP 글씨와 같은 크기로 보이도록, 섹션마다 다른 축소 비율(--ts)을 보정한 글자 크기.
+const ts = (px) => ({ fontSize: `calc(${px}px * var(--ts, 1))` });
 
 export default function IntroducePage() {
   const { scale, viewHeight } = useDesignScale();
@@ -98,8 +110,9 @@ function useScrollStates(count) {
 // 화면에 고정(sticky)된 채 스크롤 단계에 따라 내용이 바뀌는 섹션 틀. contentHeight는 내용의 디자인 높이.
 function ScrollStage({ steps, contentHeight, viewHeight, children }) {
   const [active, bindSentinel] = useScrollStates(steps);
-  const fit = Math.max(MIN_FIT, Math.min(1, (viewHeight - HEADER_HEIGHT - 24) / contentHeight));
-  const total = viewHeight + (steps - 1) * STAGE_STEP;
+  const fit = fitFor(viewHeight, contentHeight);
+  const textScale = fitFor(viewHeight, STEP_CONTENT_HEIGHT) / fit;
+  const total = viewHeight + (steps - 1) * STAGE_STEP + STAGE_HOLD;
 
   return (
     <section className="relative" style={{ height: total }}>
@@ -113,7 +126,7 @@ function ScrollStage({ steps, contentHeight, viewHeight, children }) {
         />
       ))}
       <div className="sticky top-0 flex items-center justify-center overflow-hidden" style={{ height: viewHeight, paddingTop: HEADER_HEIGHT }}>
-        <div style={{ zoom: fit }}>{children(active)}</div>
+        <div style={{ zoom: fit, "--ts": textScale }}>{children(active)}</div>
       </div>
     </section>
   );
@@ -122,7 +135,8 @@ function ScrollStage({ steps, contentHeight, viewHeight, children }) {
 // 화면 높이를 꽉 채우는 일반 섹션 틀. 내용이 화면보다 크면 비율을 줄여 한 화면에 들어오게 한다.
 function FitSection({ viewHeight, contentHeight, children }) {
   const ref = useScrollFadeIn();
-  const fit = Math.max(MIN_FIT, Math.min(1, (viewHeight - HEADER_HEIGHT - 24) / contentHeight));
+  const fit = fitFor(viewHeight, contentHeight);
+  const textScale = fitFor(viewHeight, STEP_CONTENT_HEIGHT) / fit;
 
   return (
     <section
@@ -130,7 +144,7 @@ function FitSection({ viewHeight, contentHeight, children }) {
       className="flex items-center justify-center overflow-hidden"
       style={{ minHeight: viewHeight - HEADER_HEIGHT }}
     >
-      <div style={{ zoom: fit }}>{children}</div>
+      <div style={{ zoom: fit, "--ts": textScale }}>{children}</div>
     </section>
   );
 }
@@ -189,7 +203,7 @@ function HeroSection({ viewHeight }) {
         data-fade="item"
         src={heroPhone}
         alt="추천 결과 화면이 담긴 스마트폰"
-        className={`${FADE} absolute left-[984px] top-[-260px] h-[1040px] w-[780px] max-w-none`}
+        className={`${FADE} absolute left-[984px] top-[-260px] h-[909px] w-[780px] max-w-none [mask-image:linear-gradient(to_bottom,#000_calc(100%-220px),transparent)]`}
       />
       <div className="pointer-events-none absolute bottom-0 left-0 h-[200px] w-full bg-linear-to-b from-white/0 to-white" />
       </div>
@@ -202,10 +216,13 @@ function HeroSection({ viewHeight }) {
 function StepLabel({ badge, name }) {
   return (
     <div className="flex items-center gap-[9.4px]">
-      <span className="whitespace-nowrap rounded-full border-[1.7px] border-brand bg-[#f0fffe] px-[16.4px] py-[7px] text-[16.4px] font-semibold text-brand">
+      <span
+        className="whitespace-nowrap rounded-full border-[1.7px] border-brand bg-[#f0fffe] px-[1em] py-[0.43em] font-semibold text-brand"
+        style={ts(16.4)}
+      >
         {badge}
       </span>
-      <span className="whitespace-nowrap text-[17px] font-medium text-ink">{name}</span>
+      <span className="whitespace-nowrap font-medium text-ink" style={ts(17)}>{name}</span>
     </div>
   );
 }
@@ -245,7 +262,7 @@ const STEP_SLIDES = [
 
 function StepSection({ viewHeight }) {
   return (
-    <ScrollStage steps={STEP_SLIDES.length} contentHeight={760} viewHeight={viewHeight}>
+    <ScrollStage steps={STEP_SLIDES.length} contentHeight={STEP_CONTENT_HEIGHT} viewHeight={viewHeight}>
       {(active) => (
         <div className="w-[1920px] pb-[24px] pt-[24px]">
           <h2 className="text-center text-[40px] font-bold leading-[1.35] text-ink">
@@ -412,19 +429,19 @@ function CompareCard({ scene, loggedIn }) {
 
 function CompareSection({ viewHeight }) {
   return (
-    <ScrollStage steps={2} contentHeight={1284} viewHeight={viewHeight}>
+    <ScrollStage steps={2} contentHeight={1050} viewHeight={viewHeight}>
       {(active) => (
-        <div className="w-[1920px] pb-[80px] pt-[80px]">
+        <div className="w-[1920px] pb-[32px] pt-[32px]">
           <h2 className="text-center text-[40px] font-bold leading-[1.35] text-ink">
             잠깐 둘 돈과 오래 모을 돈,<br /><span className="text-brand">비교하는 기준</span>부터 달라요
           </h2>
-          <div className="mx-auto mt-[128px] flex w-[1424px] flex-col gap-[96px]">
+          <div className="mx-auto mt-[56px] flex w-[1560px] flex-col gap-[48px]">
             {COMPARE_ROWS.map((row) => (
-              <div key={row.title} className="flex items-start gap-[22px]">
-                <div className="mt-[44px] flex w-[200px] shrink-0 flex-col gap-[8px] pt-[22px]">
-                  <p className="whitespace-nowrap text-[28px] font-bold text-[#222]">{row.title}</p>
-                  <p className="whitespace-nowrap text-[16px] font-semibold text-brand">{row.period}</p>
-                  <p className="text-[16px] leading-[1.5] text-muted">
+              <div key={row.title} className="flex items-start gap-[18px]">
+                <div className="mt-[44px] flex w-[320px] shrink-0 flex-col gap-[8px] pt-[39px]">
+                  <p className="whitespace-nowrap font-bold text-[#222]" style={ts(28.1)}>{row.title}</p>
+                  <p className="whitespace-nowrap font-semibold text-brand" style={ts(18.76)}>{row.period}</p>
+                  <p className="text-[26px] leading-[1.5] text-muted">
                     {row.desc.map((line) => <span key={line} className="block">{line}</span>)}
                   </p>
                 </div>
@@ -436,10 +453,10 @@ function CompareSection({ viewHeight }) {
             ))}
           </div>
           <div
-            className={`mt-[48px] flex items-center justify-center gap-[8px] transition-opacity duration-500 ${active === 1 ? 'opacity-100' : 'opacity-0'}`}
+            className={`mt-[28px] flex items-center justify-center gap-[8px] transition-opacity duration-500 ${active === 1 ? 'opacity-100' : 'opacity-0'}`}
           >
             <img src={scrollHint} alt="" className="h-[28px] w-[20px]" />
-            <p className="whitespace-nowrap text-[15px] font-medium leading-[1.45] text-[#999]">로그인하면 이렇게 더 정확해져요</p>
+            <p className="whitespace-nowrap text-[18px] font-medium leading-[1.45] text-[#999]">로그인하면 이렇게 더 정확해져요</p>
           </div>
         </div>
       )}
@@ -459,18 +476,18 @@ function CalendarSection({ viewHeight }) {
         <h2 data-fade="title" className={`${FADE} text-[40px] font-bold leading-[1.35]`}>
           청년이라 받을 수 있는 금융 혜택,<br /><span className="text-brand">마감 지나고 알면</span> 아깝잖아요
         </h2>
-        <p data-fade="item" className={`${FADE} mt-[80px] text-[22px]`}>
+        <p data-fade="item" className={`${FADE} mt-[80px] text-[24px]`}>
           정부 청년 상품과 금융 지원 정책 일정을 <b className="font-semibold">Fin. 캘린더</b>에 모으고, 놓치기 전에{' '}
           <b className="font-semibold">이메일</b>로 알려드려요
         </p>
       </div>
 
-      <div data-fade="item" className={`${FADE} absolute left-[248px] top-[415px] flex w-[1424px] items-center gap-[80px]`}>
+      <div data-fade="item" className={`${FADE} absolute left-[100px] top-[415px] flex w-[1720px] items-center gap-[60px]`}>
         <img src={calendarScreen} alt="Fin. 캘린더 화면" className="block h-[599px] w-[900px] shrink-0" />
-        <div className="flex w-[454px] flex-col gap-[14px] py-[41px]">
+        <div className="flex w-[760px] flex-col gap-[14px] py-[41px]">
           <StepLabel badge="Fin. 캘린더" name="신청 일정 모아보기" />
-          <p className="w-[439px] text-[28px] font-bold leading-[1.4] text-[#222]">신청할 수 있는 일정만 골라 보여줘요</p>
-          <p className="w-[439px] text-[18.64px] leading-[1.55] text-ink">
+          <p className="w-[760px] font-bold leading-[1.4] text-[#222]" style={ts(28.1)}>신청할 수 있는 일정만 골라 보여줘요</p>
+          <p className="w-[760px] leading-[1.55] text-ink" style={ts(18.76)}>
             <span className="block">시작 · 마감 · 만기 일정을 달력 한 장에 모았어요.</span>
             <span className="block">내 조건 맞춤을 켜면 내가 신청할 수 없는 일정은 숨겨요.</span>
           </p>
@@ -488,16 +505,16 @@ function EmailSection({ viewHeight }) {
       <div className="relative h-[502px] w-[1920px]">
       <img data-fade="item" src={emailDeadline} alt="마감 D-7 알림 메일" className={`${FADE} absolute left-[253px] top-0 h-[442px] w-[427px]`} />
       <img data-fade="item" src={emailMaturity} alt="만기 D-30 알림 메일" className={`${FADE} absolute left-[721px] top-0 h-[502px] w-[427px]`} />
-      <div data-fade="item" className={`${FADE} absolute left-[1228px] top-[79px] flex w-[480px] flex-col gap-[13.6px]`}>
+      <div data-fade="item" className={`${FADE} absolute left-[1196px] top-[79px] flex w-[680px] flex-col gap-[13.6px]`}>
         <StepLabel badge="이메일 알림" name="마감 · 만기 알림" />
-        <p className="text-[28.1px] font-bold leading-[1.4] text-[#222]">알림은 한 번만 켜두세요</p>
-        <p className="text-[18.76px] leading-[1.55] text-ink">
+        <p className="font-bold leading-[1.4] text-[#222]" style={ts(28.1)}>알림은 한 번만 켜두세요</p>
+        <p className="leading-[1.55] text-ink" style={ts(18.76)}>
           <span className="block">챙기는 건 Y-Fin.이 할게요.</span>
           <span className="block">중요한 날 오전 9시에 이메일로 알려드려요.</span>
         </p>
-        <div className="flex gap-[8px]">
+        <div className="flex flex-wrap gap-[8px]">
           {ALERT_TIMING_PILLS.map((text) => (
-            <span key={text} className="whitespace-nowrap rounded-full bg-[#f2f3f5] px-[14px] py-[6px] text-[14px] font-medium text-[#333]">{text}</span>
+            <span key={text} className="whitespace-nowrap rounded-full bg-[#f2f3f5] px-[1em] py-[0.43em] font-medium text-[#333]" style={ts(14)}>{text}</span>
           ))}
         </div>
       </div>
@@ -544,19 +561,19 @@ function MyPageSection({ viewHeight }) {
             <div className="grid h-[647px] w-[879px]">
               {MYPAGE_SLIDES.map((slide, i) => (
                 <Layer key={slide.label} show={active === i}>
-                  <img src={slide.img} alt="" className="block h-[647px] w-[879px]" />
+                  <img src={slide.img} alt="" className="block w-[879px]" />
                 </Layer>
               ))}
             </div>
             {MYPAGE_SLIDES.map((slide, i) => (
               <div
                 key={slide.label}
-                className={`absolute left-[959px] flex w-[376px] flex-col gap-[12px] transition-opacity duration-500 ease-out ${active === i ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+                className={`absolute left-[959px] flex w-[560px] flex-col gap-[12px] transition-opacity duration-500 ease-out ${active === i ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
                 style={{ top: slide.top }}
               >
-                <p className="text-[14px] font-semibold text-brand">{slide.label}</p>
-                <p className="text-[24px] font-bold leading-[1.4] text-[#222]">{slide.title}</p>
-                <p className="text-[16px] leading-[1.55] text-ink">
+                <p className="font-semibold text-brand" style={ts(16.4)}>{slide.label}</p>
+                <p className="font-bold leading-[1.4] text-[#222]" style={ts(28.1)}>{slide.title}</p>
+                <p className="leading-[1.55] text-ink" style={ts(18.76)}>
                   {slide.desc.map((line) => <span key={line} className="block">{line}</span>)}
                 </p>
               </div>
