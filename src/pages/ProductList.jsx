@@ -431,7 +431,7 @@ export default function ProductList() {
                     }`}
                   >
                     파킹통장
-                    <InfoIcon text="돈을 자유롭게 넣고 빼면서 하루 단위로 이자를 받는 통장이에요." />
+                    <InfoIcon text={"하루만 맡겨도 이자가 붙고 언제든 자유롭게\n입출금할 수 있는 고금리 예금 상품이에요."} />
                     {shortTermTab === PARKING_TAB && (
                       <span className="absolute inset-x-0 bottom-[-1.5px] h-[3px] bg-brand" />
                     )}
