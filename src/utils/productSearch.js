@@ -77,6 +77,9 @@ async function fetchProductDetails(result, request, accessToken) {
     );
     return batches.flatMap((details) => (Array.isArray(details) ? details.filter(Boolean) : []));
   } catch (e) {
+    if (e.code === "ECONNABORTED" || e.code === "ETIMEDOUT") {
+      throw new Error("상품 상세 조회 시간이 초과됐어요. 다시 분석해 주세요.");
+    }
     console.error("상품 상세를 한 번에 불러오지 못해 하나씩 불러와요:", e);
     return fetchProductDetailsOneByOne(targets, request, accessToken);
   }

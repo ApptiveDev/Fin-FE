@@ -70,15 +70,15 @@ export default function useNotifications() {
   };
 
   return {
-    state, error, busy, reload,
+    state, error, busy, reload, ready: snapshot.token === accessToken,
     subscribe: async (program, type, email) => {
       const request = notificationRequest(program, type);
       const existing = state.subscriptions.find((item) => item.productId === request.targetId && item.type === type && item.eventDate === (program.startDate && type === "start" ? program.startDate : program.endDate));
       let subscription = existing;
       const saved = await run(async () => {
         if (existing?.status === "off") {
-          await toggleNotificationSetting(existing.id, accessToken);
-          subscription = { ...existing, status: "active" };
+          const data = await toggleNotificationSetting(existing.id, accessToken);
+          subscription = data?.notificationType ? toNotification(data, program.name) : { ...existing, status: "active" };
         } else if (!existing) {
           const data = await createNotificationSetting(request, accessToken);
           subscription = toNotification(data, program.name);

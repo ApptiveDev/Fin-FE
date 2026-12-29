@@ -1,4 +1,4 @@
-import { CALENDAR_REFERENCE_DATE } from "../data/calendarEvents";
+import { CALENDAR_REFERENCE_DATE } from "../data/calendarEvents.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -29,6 +29,19 @@ export function getNotificationDates(program, type, today = CALENDAR_REFERENCE_D
     date: daysBefore(eventDate, offset),
     offset,
   })).filter((item) => item.date && item.date > todayKey);
+}
+
+export function getRoundAlert(programs, productId, today = CALENDAR_REFERENCE_DATE) {
+  const todayKey = dateKey(today);
+  const rounds = programs.filter((item) => item.tier === 1 && item.productId === productId);
+  const current = rounds
+    .filter((item) => item.startDate && item.startDate <= todayKey && getNotificationDates(item, "deadline", today).length)
+    .sort((a, b) => a.endDate.localeCompare(b.endDate))[0];
+  if (current) return { program: current, type: "deadline" };
+  const next = rounds
+    .filter((item) => item.startDate > todayKey)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+  return next ? { program: next, type: "start" } : null;
 }
 
 export function formatNotificationDate(value, includeTime = false) {

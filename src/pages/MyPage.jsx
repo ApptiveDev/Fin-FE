@@ -1,5 +1,5 @@
 import { fetchCalendar } from "../api/calendar";
-import { getNotificationDates } from "../utils/calendarNotifications";
+import { getRoundAlert } from "../utils/calendarNotifications";
 import JoinedProducts from "../components/JoinedProducts";
 import AccountSection from "../components/AccountSection";
 import { useEffect, useMemo, useState } from "react";
@@ -766,14 +766,16 @@ export default function MyPage() {
   const { profile, categories, optionTagsByCategory, favorites, showComparisonNotice, loading, updateProfile, removeFavorite } =
     useMyPage();
   const [rounds, setRounds] = useState([]);
+  const [alertEmailError, setAlertEmailError] = useState("");
   const linkedFavorites = useMemo(() => favorites.map((item) => {
     if (item.productId != null || !isGovernmentItem(item)) return item;
-    const matches = rounds.filter((round) => round.tier === 1 && round.name === item.productName);
+    const normalize = (name) => name?.replace(/\s*\([^()]+\)\s*$/, "").replace(/\s+/g, "");
+    const matches = rounds.filter((round) => round.tier === 1 && normalize(round.name) === normalize(item.productName));
     const ids = new Set(matches.map((round) => round.productId));
     return ids.size === 1 ? { ...item, productId: matches[0].productId } : item;
   }), [favorites, rounds]);
   useEffect(() => {
-    if (!accessToken || activeTab !== "liked") return;
+    if (!accessToken || activeTab !== "liked" || !favorites.some(isGovernmentItem)) return;
     const controller = new AbortController();
     const from = new Date();
     const to = new Date();
@@ -781,12 +783,16 @@ export default function MyPage() {
     const params = { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
     fetchCalendar(params, accessToken)
       .then(({ programs }) => { if (!controller.signal.aborted) setRounds(programs); })
-      .catch(() => { if (!controller.signal.aborted) setRounds([]); });
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setRounds([]);
+          setAlertEmailError("모집 일정을 불러오지 못했어요. 다시 시도해 주세요.");
+        }
+      });
     return () => controller.abort();
-  }, [accessToken, activeTab]);
+  }, [accessToken, activeTab, favorites]);
   const [alertSetup, setAlertSetup] = useState(null);
   const [alertEmail, setAlertEmail] = useState("");
-  const [alertEmailError, setAlertEmailError] = useState("");
 
 
 
@@ -838,14 +844,12 @@ export default function MyPage() {
 
   const handleFavoriteAlert = async (product) => {
     if (product.notification) { setActiveTab("alerts"); return; }
-    const round = rounds.find((item) => item.tier === 1 && item.productId === product.productId &&
-      (getNotificationDates(item, "start").length || getNotificationDates(item, "deadline").length));
-    const program = { ...product, ...round, name: product.title };
-    const type = getNotificationDates(program, "start").length ? "start" : "deadline";
-    if (!program.productId || !getNotificationDates(program, type).length) {
+    const target = product.productId && getRoundAlert(rounds, product.productId);
+    if (!target) {
       setAlertEmailError("알림을 받을 수 있는 모집 일정이 없어요.");
       return;
     }
+    const { program, type } = target;
     setAlertEmailError("");
     if (alertState.emailVerified && alertState.email) {
       await notifications.subscribe(program, type);
@@ -871,7 +875,6 @@ export default function MyPage() {
       setAlertSetup(null);
       setAlertEmailError("");
     }
-    else setAlertEmailError("");
   };
 
   const handleAlertOff = (subscriptionId) => {

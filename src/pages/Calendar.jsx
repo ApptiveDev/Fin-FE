@@ -33,6 +33,8 @@ import {
 } from "../utils/calendarNotifications";
 import useNotifications from "../hooks/UseNotifications";
 import { fetchProfile } from "../api/profile";
+import { fetchCategories } from "../api/categories";
+import { findCategoryByGroup } from "../utils/recommendationPayload";
 import "../components/CalendarAlertButton.css";
 import "./Calendar.css";
 
@@ -134,7 +136,7 @@ function calculateAge(birthdate) {
 
 function matchesProfile(program, profile) {
   if (program.eligibility === "INELIGIBLE") return false;
-  if (program.eligibility === "ELIGIBLE" || program.eligibility === "NEEDS_INFO") return true;
+  if (program.eligibility === "ELIGIBLE") return true;
   const age = profile?.display?.age ?? calculateAge(profile?.birthdate);
   if (age != null && ((program.minAge != null && age < program.minAge) || (program.maxAge != null && age > program.maxAge))) return false;
   const region = profile?.display?.region || profile?.region || "";
@@ -261,7 +263,15 @@ export default function Calendar() {
     setConditionsActive(false);
     let cancelled = false;
     fetchProfile(accessToken)
-      .then((data) => { if (!cancelled) setProfile(data); })
+      .then(async (data) => {
+        if (cancelled) return;
+        setProfile(data);
+        if (data.display?.region || !data.selectedOptionIds?.length) return;
+        const categories = await fetchCategories(accessToken).catch(() => []);
+        const region = findCategoryByGroup(categories?.data ?? categories, "regions")?.options
+          ?.find((item) => data.selectedOptionIds.includes(item.optionId));
+        if (!cancelled && region) setProfile({ ...data, display: { ...data.display, region: region.optionValue } });
+      })
       .catch(() => { if (!cancelled) setProfile(null); })
       .finally(() => { if (!cancelled) setProfileLoaded(true); });
     return () => { cancelled = true; };
@@ -282,22 +292,23 @@ export default function Calendar() {
 
   useEffect(() => {
     const stored = sessionStorage.getItem("fin-calendar-pending-action");
-    if (isLoggedIn && stored && calendarReady) {
+    if (!mockMode && isLoggedIn && stored && calendarReady) {
       try {
         const action = JSON.parse(stored);
-        if (action.type === "notify" && calendarLoading) return;
+        if (action.type.startsWith("notify") && !notifications.ready && !notifications.error) return;
         sessionStorage.removeItem("fin-calendar-pending-action");
         if (action.type === "notify" && action.programId) {
           const program = CALENDAR_PROGRAMS.find((item) => item.id === action.programId)
             || (action.programId === MATURITY_EVENT.id ? MATURITY_EVENT : null);
           if (program) {
             const requestedType = action.alertType === "planned" ? "start" : action.alertType;
+            const type = requestedType === "start" && getNotificationDates(program, "start").length ? "start" : "deadline";
             // eslint-disable-next-line react-hooks/set-state-in-effect
-            setAlertSetup({ program, type: requestedType || (program.category === "maturity" ? "maturity" : "deadline") });
+            if (program.tier === 1 && getNotificationDates(program, type).length) setAlertSetup({ program, type });
             setAlertEmail(notificationState.email);
           }
           setSelectedProgramId(action.programId);
-          const date = parseDateKey(program?.endDate || program?.plannedDate || program?.startDate);
+          const date = parseDateKey(action.alertType === "start" ? program?.startDate : program?.endDate || program?.plannedDate || program?.startDate);
           if (date) {
             setDisplayMonth(new Date(date.getFullYear(), date.getMonth(), 1));
             setSelectedDate(date);
@@ -326,7 +337,7 @@ export default function Calendar() {
         sessionStorage.removeItem("fin-calendar-pending-action");
       }
     }
-  }, [isLoggedIn, navigate, notificationState.email, calendarLoading, CALENDAR_PROGRAMS, calendarReady]);
+  }, [isLoggedIn, mockMode, navigate, notificationState.email, notifications.ready, notifications.error, CALENDAR_PROGRAMS, calendarReady]);
 
   useEffect(() => {
     if (!showLoginModal && !showOngoingDrawer) return undefined;
@@ -429,11 +440,22 @@ export default function Calendar() {
 
   const beginLoginAction = (action) => {
     setPendingAction(action);
-    sessionStorage.setItem("fin-calendar-pending-action", JSON.stringify(action));
     setShowLoginModal(true);
   };
 
-  const findNotification = (program, type) => notificationState.subscriptions.find((item) => (mockMode ? item.programId === program.id : item.productId === program.productId) && item.type === type && item.eventDate === (type === "start" ? program.startDate : program.endDate) && item.status === "active");
+  const continueToAuth = (path) => {
+    const returnTo = location.pathname + location.search;
+    sessionStorage.setItem("fin-calendar-pending-action", JSON.stringify(pendingAction));
+    sessionStorage.setItem("fin-calendar-return", returnTo);
+    setShowLoginModal(false);
+    navigate(path, { state: { returnTo, calendarAction: pendingAction } });
+  };
+
+  const findNotification = (program, type) => notificationState.subscriptions.find((item) =>
+    (mockMode ? item.programId === program.id : item.productId === program.productId) &&
+    item.type === type && item.eventDate === (type === "start" ? program.startDate : program.endDate) &&
+    item.status === "active"
+  );
 
   const handleNotify = async (program, type = "deadline") => {
     if (!isLoggedIn) {
@@ -494,21 +516,17 @@ export default function Calendar() {
     } else setAlertEmailError("알림을 설정하지 못했어요. 잠시 후 다시 시도해 주세요.");
   };
 
-  const handleNotificationOff = (subscriptionId) => {
-    if (alertToast?.subscriptionId === subscriptionId) setAlertToast(null);
+  const handleNotificationOff = async (subscriptionId) => {
     if (mockMode) setMockAlerts((items) => items.filter((item) => item.id !== subscriptionId));
-    else notifications.toggle(subscriptionId);
+    else if (!await notifications.toggle(subscriptionId)) return;
+    if (alertToast?.subscriptionId === subscriptionId) setAlertToast(null);
   };
 
   const handleNotificationResend = () => {
     notifications.sendVerification(notificationState.pendingEmail || notificationState.email);
   };
 
-  const handleAlertToastUndo = async () => {
-    if (mockMode) handleNotificationOff(alertToast.subscriptionId);
-    else if (!await notifications.toggle(alertToast.subscriptionId)) return;
-    setAlertToast(null);
-  };
+  const handleAlertToastUndo = () => handleNotificationOff(alertToast.subscriptionId);
 
   const handleFavorite = (program) => {
     if (!isLoggedIn) {
@@ -606,7 +624,7 @@ export default function Calendar() {
       notification: subscription,
       notificationState,
       dates,
-      disabled: isLoggedIn && (unsupported || limitReached || dates.length === 0 || notifications.busy),
+      disabled: isLoggedIn && (unsupported || limitReached || dates.length === 0 || notifications.busy || (!mockMode && !notifications.ready)),
       disabledReason: unsupported ? "Y-Fin 정책상품의 시작·마감 알림을 지원해요." : limitReached ? "받는 중인 알림은 최대 30건까지 설정할 수 있어요." : "남은 발송 시점이 없어요.",
       onSetup: () => handleNotify(program, targetType),
       onTurnOff: () => subscription && handleNotificationOff(subscription.id),
@@ -783,7 +801,13 @@ export default function Calendar() {
         </footer>
       </div>
 
-      {showLoginModal && <LoginPrompt onClose={() => setShowLoginModal(false)} onJoin={() => { setShowLoginModal(false); sessionStorage.setItem("fin-calendar-return", location.pathname + location.search); navigate("/terms", { state: { returnTo: `${location.pathname}${location.search}`, calendarAction: pendingAction } }); }} onLogin={() => { setShowLoginModal(false); sessionStorage.setItem("fin-calendar-return", location.pathname + location.search); navigate("/login", { state: { returnTo: `${location.pathname}${location.search}`, calendarAction: pendingAction } }); }} />}
+      {showLoginModal && (
+        <LoginPrompt
+          onClose={() => setShowLoginModal(false)}
+          onJoin={() => continueToAuth("/terms")}
+          onLogin={() => continueToAuth("/login")}
+        />
+      )}
       {alertSetup && <AlertSetupModal program={alertSetup.program} type={alertSetup.type} email={alertEmail} emailError={alertEmailError} onEmailChange={(value) => { setAlertEmail(value); setAlertEmailError(""); }} onSubmit={handleAlertSetupSubmit} onClose={() => setAlertSetup(null)} />}
       {alertToast && <div className="b2-alert-toast" role="status"><div><strong>{alertToast.title}</strong><span>{alertToast.message}</span></div>
         {alertToast.subscriptionId && <button type="button" disabled={notifications.busy} onClick={handleAlertToastUndo}>실행 취소</button>}

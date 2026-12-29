@@ -156,7 +156,7 @@ function ProfileSaveConsentModal({ onClose, onViewTerms, onContinueWithoutSaving
 }
 
 export default function Recommend() {
-  const { step, formData, setFormData, cats, loading, go, handleSubmit } = useRecommendForm();
+  const { step, formData, setFormData, cats, loading, retryCategories, go, handleSubmit } = useRecommendForm();
   const { accessToken } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -390,7 +390,16 @@ export default function Recommend() {
                 "--scaled-step-layout-min-height": `${scaledStepLayoutMinHeight}px`,
               }}
             >
-              {!loading && steps[step]}
+              {loading && <p role="status">입력 항목을 불러오는 중이에요.</p>}
+              {!loading && cats && steps[step]}
+              {!loading && !cats && (
+                <div role="alert" className="text-center">
+                  <p>입력 항목을 불러오지 못했어요.</p>
+                  <button type="button" className="mt-4 font-bold text-brand" onClick={retryCategories}>
+                    다시 시도
+                  </button>
+                </div>
+              )}
               {analysisError && (
                 <div
                   role="alert"

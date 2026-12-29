@@ -69,10 +69,13 @@ function isMockRecommendMode() {
 export default function useRecommendForm() {
   const { accessToken } = useAuth();
   // 입력 중 다른 화면에 갔다 와도 이어서 입력할 수 있도록, 마지막 입력값/단계를 sessionStorage에서 복원한다.
-  const [step, setStep] = useState(() => loadFormDraft()?.step ?? 0);
+  const [savedStep, setStep] = useState(() => loadFormDraft()?.step ?? 0);
+  // 비로그인 상태에서는 이전 상세 정보 단계도 STEP1 키워드 화면으로 복원한다.
+  const step = accessToken ? savedStep : Math.min(savedStep, 1);
   const [formData, setFormData] = useState(() => loadFormDraft()?.formData ?? {});
   const [cats, setCats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [categoryAttempt, setCategoryAttempt] = useState(0);
   const mockMode = isMockRecommendMode();
 
   useEffect(() => {
@@ -82,9 +85,11 @@ export default function useRecommendForm() {
       return;
     }
 
+    let cancelled = false;
     const loadCategories = async () => {
       try {
         const categoriesData = await fetchCategories(accessToken);
+        if (cancelled) return;
         setCats(mapRecommendCategories(categoriesData, {
           bankCategories: BANK_CATEGORIES,
           incomeLevel: INCOME_LEVELS,
@@ -92,19 +97,27 @@ export default function useRecommendForm() {
       } catch (e) {
         console.error("카테고리 불러오기 실패:", e);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     loadCategories();
-  }, [accessToken, mockMode]);
+    return () => { cancelled = true; };
+  }, [accessToken, mockMode, categoryAttempt]);
+
+  const retryCategories = () => {
+    setLoading(true);
+    setCategoryAttempt((attempt) => attempt + 1);
+  };
 
   useEffect(() => {
     saveFormDraft({ step, formData });
   }, [step, formData]);
 
   const handleSubmit = async ({ saveProfile = false } = {}) => {
-    const request = buildRecommendationRequest(formData, cats);
+    const { savingPeriod, monthlyAmount, status, benefits, bankRelation } = formData;
+    const input = accessToken ? formData : { savingPeriod, monthlyAmount, status, benefits, bankRelation };
+    const request = buildRecommendationRequest(input, cats);
 
     if (mockMode) {
       return { request, result: null };
@@ -112,7 +125,7 @@ export default function useRecommendForm() {
 
     if (!accessToken) sessionStorage.setItem("fin-guest-recommendation", JSON.stringify(request));
     const recommendationPromise = runProductSearch(request, accessToken, {
-      selectedKeywords: buildSelectedKeywordsFromForm(formData, cats),
+      selectedKeywords: buildSelectedKeywordsFromForm(input, cats),
     });
     // 프로필 저장은 추천과 별개 기능이라, 서버가 거절(예: 403)해도 분석 결과까지 막지 않고 콘솔에만 남긴다.
     const saveProfileToServer = async () => {
@@ -148,5 +161,5 @@ export default function useRecommendForm() {
 
   const go = (n) => () => setStep(n);
 
-  return { step, formData, setFormData, cats, loading, go, handleSubmit };
+  return { step, formData, setFormData, cats, loading, retryCategories, go, handleSubmit };
 }

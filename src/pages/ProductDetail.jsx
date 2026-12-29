@@ -413,7 +413,7 @@ function ApplicationFallbackModal({ product, onClose, onOpenInstitutionPage }) {
   );
 }
 
-function LoginRequiredModal({ onClose, onLogin }) {
+function LoginRequiredModal({ onClose, onLogin, calculator }) {
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4 py-8" role="presentation" onMouseDown={onClose}>
       <section
@@ -426,8 +426,12 @@ function LoginRequiredModal({ onClose, onLogin }) {
         <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand-tint text-brand">
           <HeartIcon className="size-7" />
         </div>
-        <h2 id="login-required-title" className="mt-5 text-[22px] font-semibold text-ink">로그인 후 찜할 수 있어요</h2>
-        <p className="mt-3 text-[16px] leading-[1.5] text-[#6B7571]">로그인하면 관심 있는 상품을<br />마이페이지에 저장할 수 있어요.</p>
+        <h2 id="login-required-title" className="mt-5 text-[22px] font-semibold text-ink">
+          {calculator ? "로그인 후 수익률을 계산할 수 있어요" : "로그인 후 찜할 수 있어요"}
+        </h2>
+        <p className="mt-3 text-[16px] leading-[1.5] text-[#6B7571]">
+          {calculator ? "로그인하고 예상 수익률을 확인해 보세요." : "로그인하면 관심 있는 상품을 마이페이지에 저장할 수 있어요."}
+        </p>
         <div className="mt-7 grid grid-cols-2 gap-3">
           <button type="button" onClick={onClose} className="h-12 cursor-pointer rounded-[10px] border border-[#D5D5D5] text-[16px] font-semibold text-ink">닫기</button>
           <button type="button" onClick={onLogin} className="h-12 cursor-pointer rounded-[10px] bg-brand text-[16px] font-semibold text-white">로그인</button>
@@ -633,7 +637,7 @@ export default function ProductDetail() {
   }, [pendingShortTermItem, accessToken, productId]);
 
   const [isApplicationFallbackOpen, setIsApplicationFallbackOpen] = useState(false);
-  const [isFavoriteLoginOpen, setIsFavoriteLoginOpen] = useState(false);
+  const [loginAction, setLoginAction] = useState(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const leftPanelRef = useRef(null);
   const productInfoRef = useRef(null);
@@ -715,7 +719,7 @@ export default function ProductDetail() {
   };
   const handleFavorite = async () => {
     if (!accessToken) {
-      setIsFavoriteLoginOpen(true);
+      setLoginAction("favorite");
       return;
     }
     if (!product.productPropertyId) return;
@@ -746,7 +750,10 @@ export default function ProductDetail() {
           />
           <RightPanel
             product={product}
-            onEditRate={() => navigate(`/products/${product.id}/calculator`, { state: location.state })}
+            onEditRate={() => {
+              if (!accessToken) setLoginAction("calculator");
+              else navigate(`/products/${product.id}/calculator`, { state: location.state });
+            }}
             onApply={handleApplication}
             onFavorite={handleFavorite}
             isLoggedIn={Boolean(accessToken)}
@@ -765,9 +772,10 @@ export default function ProductDetail() {
           }}
         />
       )}
-      {isFavoriteLoginOpen && (
+      {loginAction && (
         <LoginRequiredModal
-          onClose={() => setIsFavoriteLoginOpen(false)}
+          calculator={loginAction === "calculator"}
+          onClose={() => setLoginAction(null)}
           onLogin={() => navigate("/login")}
         />
       )}

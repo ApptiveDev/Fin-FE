@@ -474,7 +474,7 @@ export default function ProductList() {
                       </>
                     )}
                   </button>
-                  <button
+                  {isLoggedIn && <button
                     onClick={() => handleTabClick(NET_RETURN_TAB)}
                     className={`relative px-3 pb-1.5 flex items-center justify-center text-[17px] font-bold transition-colors ${
                       effectiveActiveTab === NET_RETURN_TAB
@@ -495,7 +495,7 @@ export default function ProductList() {
                         <span className="absolute inset-x-0 bottom-[-1.5px] h-[3px] bg-brand" />
                       </>
                     )}
-                  </button>
+                  </button>}
                 </>
               )}
             </div>
