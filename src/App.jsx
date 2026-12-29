@@ -5,6 +5,7 @@ import Footer from './components/Footer';
 import Login from './pages/Login';
 import Introduce from './pages/Introduce';
 import Agreement from './pages/Agreement';
+import GlobalReminderBanner from './components/GlobalReminderBanner';
 import AuthGuard from './routes/AuthGuard';
 import Recommend from './pages/Recommend';
 import RecommendLoading from './pages/RecommendLoading';
@@ -78,6 +79,7 @@ function App() {
       <ScrollToTop />
       <Header />
       <AuthGate>
+        <GlobalReminderBanner />
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/introduce" element={<Introduce />} />

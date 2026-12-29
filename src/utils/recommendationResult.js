@@ -518,7 +518,8 @@ function buildParkingProductView(p, detail) {
     providerName: p.providerName || null,
     officialChannelUrl: p.officialChannelUrl || null,
     officialChannelName: p.officialChannelName || null,
-    applyUrl: p.applyUrl || null,
+    // 신청 링크는 검색 응답이 아니라 상품 상세 응답에 담겨 온다.
+    applyUrl: p.applyUrl || detail?.applyUrl || null,
     // 파킹통장은 로그인 여부와 무관하게 공개되는 공시금리라 "내가 받을 금리" 대신
     // 최고금리가 실제로 적용되는 잔액 구간을 보여준다.
     ratePillLabel: "최고금리 적용한도",
@@ -599,9 +600,10 @@ function buildDepositSavingsProductView(p, detail) {
     rateNotice: RATE_NOTICE,
     rateConditions: [],
     providerName: p.providerName || null,
-    officialChannelUrl: p.officialChannelUrl || null,
+    officialChannelUrl: p.officialChannelUrl || detail?.officialChannelUrl || null,
     officialChannelName: p.officialChannelName || null,
-    applyUrl: p.applyUrl || null,
+    // 신청 링크는 검색 응답이 아니라 상품 상세 응답에 담겨 온다.
+    applyUrl: p.applyUrl || detail?.applyUrl || null,
     // 기존 "내가 받을 금리" 바는 그대로 두고, 그 아래에 원금·납입 조건을 추가로 보여준다.
     contributionCaption: principalCaption,
     detail: { ...detail, productType: p.productType },
@@ -655,7 +657,7 @@ export function findProductViewById(result, productId) {
   const parkingProduct = asArray(result.parkingProducts).find(
     (item) => String(item.productId) === String(productId),
   );
-  if (parkingProduct) return buildParkingProductView(parkingProduct);
+  if (parkingProduct) return buildParkingProductView(parkingProduct, indexByProductId(result.productDetails).get(String(productId)));
 
   const depositSavingsProduct = asArray(result.depositSavingsProducts).find(
     (item) => String(item.productId) === String(productId),

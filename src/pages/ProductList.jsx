@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import InfoIcon from "../components/InfoIcon";
+import LoginRequiredModal from "../components/LoginRequiredModal";
 import { SavingGoalModal } from "../components/MyPageEditModals";
 import { TopCard, ListItem } from "../components/ProductComponents";
 import {
@@ -736,7 +737,8 @@ export default function ProductList() {
         </div>
       )}
       {/* 모달 팝업 */}
-      {blockedModalReason && (
+      {blockedModalReason === "login" && <LoginRequiredModal onClose={() => setBlockedModalReason(null)} />}
+      {blockedModalReason === "profile" && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
           <div className="bg-white rounded-3xl w-full max-w-[550px] px-22 py-18 text-center shadow-2xl relative">
             <button onClick={() => setBlockedModalReason(null)} className="absolute top-6 right-6 text-gray-400 hover:text-gray-600">
@@ -745,17 +747,8 @@ export default function ProductList() {
             <div className="w-14 h-14 bg-[#F0FFFE] rounded-full flex items-center justify-center mx-auto mb-4">
               <svg className="w-7 h-7 text-brand" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
             </div>
-            {blockedModalReason === "profile" ? (
-              <>
-                <p className="text-[22px] font-semibold text-brand mb-2">상세 정보 입력 후 이용할 수 있어요</p>
-                <p className="text-[13px] text-brand mb-9 leading-relaxed">나에게 맞는 실질 우대금리를<br/>상세 정보 입력 후 바로 확인해보세요.</p>
-              </>
-            ) : (
-              <>
-                <p className="text-[22px] font-semibold text-brand mb-2">로그인 후 이용할 수 있어요</p>
-                <p className="text-[13px] text-brand mb-9 leading-relaxed">나에게 맞는 실질 우대금리를<br/>로그인 후 바로 확인해보세요.</p>
-              </>
-            )}
+            <p className="text-[22px] font-semibold text-brand mb-2">상세 정보 입력 후 이용할 수 있어요</p>
+            <p className="text-[13px] text-brand mb-9 leading-relaxed">나에게 맞는 실질 우대금리를<br/>상세 정보 입력 후 바로 확인해보세요.</p>
             <div className="flex flex-col gap-2.5 mb-2.5 text-left">
               {["소득·근속·주거래 은행 등 내 정보를 바탕으로 실질 금리를 계산해드려요.", "실제 충족 가능한 우대조건만 적용해 정확한 금리를 보여드려요.","단계2 정보 입력 후 더 정밀한 맞춤 추천이 활성화됩니다."].map((text, i) => (
                 <div key={i} className="flex items-start gap-3 border border-brand rounded-lg px-4 py-3 bg-[#F0FFFE]">
@@ -766,16 +759,9 @@ export default function ProductList() {
                 </div>
               ))}
             </div>
-            {blockedModalReason === "profile" ? (
-              <div className="flex flex-col gap-2.5">
-                <button onClick={() => navigate("/mypage", { state: { activeTab: "info" } })} className="w-full py-3 rounded-lg border border-gray-300 text-gray-700 font-medium text-[14px] hover:bg-gray-50">상세 정보 입력하기</button>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2.5">
-                <button onClick={() => navigate("/login")} className="w-full py-3 rounded-lg border border-gray-300 text-gray-700 font-medium text-[14px] hover:bg-gray-50">로그인하고 확인하기</button>
-                <button onClick={() => navigate("/terms")} className="w-full py-3 rounded-lg border border-gray-300 text-gray-700 font-medium text-[14px] hover:bg-gray-50">회원가입 후 이용하기</button>
-              </div>
-            )}
+            <div className="flex flex-col gap-2.5">
+              <button onClick={() => navigate("/mypage", { state: { activeTab: "info" } })} className="w-full py-3 rounded-lg border border-gray-300 text-gray-700 font-medium text-[14px] hover:bg-gray-50">상세 정보 입력하기</button>
+            </div>
           </div>
         </div>
       )}

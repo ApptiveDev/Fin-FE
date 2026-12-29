@@ -32,6 +32,8 @@ import {
   getUpcomingNotifications,
 } from "../utils/calendarNotifications";
 import useNotifications from "../hooks/UseNotifications";
+import ReminderBanner from "../components/ReminderBanner";
+import { dismissReminder, isReminderDismissed } from "../utils/reminderDismiss";
 import { fetchProfile } from "../api/profile";
 import { fetchCategories } from "../api/categories";
 import { findCategoryByGroup } from "../utils/recommendationPayload";
@@ -215,7 +217,7 @@ export default function Calendar() {
   const [alertToast, setAlertToast] = useState(null);
   const [favoriteIds, setFavoriteIds] = useState(() => new Set());
   const [showPast, setShowPast] = useState(false);
-  const [bannerDismissed, setBannerDismissed] = useState(() => localStorage.getItem("fin-b2-banner-dismissed") === toDateKey(CALENDAR_REFERENCE_DATE));
+  const [bannerDismissed, setBannerDismissed] = useState(isReminderDismissed);
 
   const allOccurrences = useMemo(() => {
     if (mockMode) return getOccurrences(MOCK_CALENDAR_PROGRAMS, isLoggedIn);
@@ -643,7 +645,7 @@ export default function Calendar() {
             count={reminderAlerts.length}
             onOpen={() => openReminder(reminderAlerts[0])}
             onDismiss={() => {
-              localStorage.setItem("fin-b2-banner-dismissed", toDateKey(CALENDAR_REFERENCE_DATE));
+              dismissReminder();
               setBannerDismissed(true);
             }}
           />
@@ -858,23 +860,6 @@ function SelectedProgramCard({ program, selectedDate, occurrence, isLoggedIn, al
       <dl className="fc-detail-rows"><div><dt>신청 기간</dt><dd>{dateRange}</dd></div><div><dt>대상</dt><dd>{program.age}{program.region && program.region !== "전국" ? ` · ${program.region}` : ""}</dd></div>{isLoggedIn && <div><dt>내 조건 맞춤</dt><dd className={program.eligibility === "ELIGIBLE" ? "fc-green" : program.eligibility === "INELIGIBLE" ? "fc-red" : ""}>{program.eligibility === "ELIGIBLE" ? "충족" : program.eligibility === "INELIGIBLE" ? "미충족" : "확인 필요"}</dd></div>}</dl>
       <div className="fc-card-actions"><button className="fc-button fc-button--light" onClick={onDetails}>{program.tier === 2 ? "온통청년 보기 ↗" : "상세 보기"}</button><CalendarAlertButton {...alertButtonProps} onSetup={isLoggedIn ? alertButtonProps.onSetup : onLogin} /></div>
       <small className="fc-data-source">일정은 기관 공고에 따라 변경될 수 있어요.</small>
-    </section>
-  );
-}
-
-function ReminderBanner({ reminder, count, onOpen, onDismiss }) {
-  const { subscription, label } = reminder;
-  return (
-    <section className="b2-reminder-banner" aria-label="7일 이내 알림 예정">
-      <div className="b2-reminder-title"><Icon src={bellIcon} />7일 이내 내 일정</div>
-      <div className="b2-reminder-main">
-        <span className={`b2-reminder-pill${subscription.type === "start" ? " is-start" : subscription.type === "maturity" ? " is-maturity" : ""}`}>{label.replace("마감 ", "마감 ").replace("D-0", "당일")}</span>
-        <span>{subscription.name}</span>
-        {count > 1 && <small>외 {count - 1}건</small>}
-      </div>
-      {subscription.tier === 2 && <button className="b2-reminder-action" onClick={onOpen}>온통청년 보기 ↗</button>}
-      <button className="b2-reminder-action" onClick={onOpen}>내 일정 보기 ›</button>
-      <button className="b2-reminder-dismiss" onClick={onDismiss} aria-label="오늘 배너 닫기">×</button>
     </section>
   );
 }
