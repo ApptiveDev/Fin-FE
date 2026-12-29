@@ -146,7 +146,12 @@ export default function ProductList() {
   // 상품 상세에 들어갔다 돌아와도 보던 탭/필터/검색어가 그대로 보이도록 sessionStorage에서 복원한다.
   const [searchTerm, setSearchTerm] = useState(() => loadProductListView()?.searchTerm ?? "");
   const [activeTab, setActiveTab] = useState(() => loadProductListView()?.activeTab ?? SUITABILITY_TAB);
-  const [savedShortTermTab, setShortTermTab] = useState(() => loadProductListView()?.shortTermTab ?? PARKING_TAB);
+  const [savedShortTermTab, setShortTermTab] = useState(() => {
+    if (location.state?.shortTermProductType) {
+      return location.state.shortTermProductType === "PARKING" ? PARKING_TAB : DEPOSIT_TAB;
+    }
+    return loadProductListView()?.shortTermTab ?? PARKING_TAB;
+  });
   const shortTermTab = rateTabEnabled ? savedShortTermTab : PARKING_TAB;
   const [activeFilter, setActiveFilter] = useState(() => loadProductListView()?.activeFilter ?? "전체");
   useEffect(() => {

@@ -59,7 +59,7 @@ export default function JoinedProducts({ favorites, notifications, onRecommend }
       if (window.confirm("가입 상품과 만기 알림을 삭제할까요?")) notifications.removeJoined(item.id);
     }}>삭제</button>
     <button onClick={() => navigate(`/products/${item.productId}/calculator`, { state: { joinedProduct: item } })}>만기 수익률 계산하기</button>
-    <button onClick={onRecommend} className="rounded-xl bg-[#03BFA5] px-5 py-3 font-semibold text-white">다음 가입 상품 추천받기 ›</button></article>)}</div>
+    <button onClick={() => onRecommend(item)} className="rounded-xl bg-[#03BFA5] px-5 py-3 font-semibold text-white">다음 가입 상품 추천받기 ›</button></article>)}</div>
     {notifications.error && !open && <p role="alert">{notifications.error}</p>}
     {!items.length && <p className="rounded-xl border border-dashed border-[#D5D5D5] py-10 text-center text-[#8A8F99]">가입한 상품을 등록하고 만기 일정을 확인하세요.</p>}
     <p className="mt-4 text-[14px] text-[#8A8F99]">만기일은 가입일과 저축 기간으로 계산한 예정일이에요. 실제 지급일은 은행 영업일 규칙을 따라요.</p>

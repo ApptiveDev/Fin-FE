@@ -241,7 +241,7 @@ export function buildSelectedKeywordsFromProfile(profile, categories) {
   return { benefits: pick("benefits"), bankRelation: pick("bankRelation") };
 }
 
-export function buildRecommendationRequestFromProfile(profile, categories) {
+export function buildRecommendationRequestFromProfile(profile, categories, shortTerm) {
   const categoryIdByOptionId = new Map();
   (categories || []).forEach((category) => {
     (category.options || []).forEach((option) => {
@@ -258,8 +258,11 @@ export function buildRecommendationRequestFromProfile(profile, categories) {
   // (서버는 배열의 마지막 저축 기간만 쓴다). 목돈 만들기를 우선하고, 없으면 단기 예치를 쓴다.
   const periodOptions = findCategoryByGroup(categories, "savingPeriod")?.options || [];
   const selectedPeriods = periodOptions.filter((option) => (profile?.selectedOptionIds || []).includes(option.optionId));
-  const selectedPeriod = selectedPeriods.find((option) => getSavingPlanType(option) === "goal") ?? selectedPeriods[0];
-  const planType = getSavingPlanType(selectedPeriod);
+  const selectedPeriod = shortTerm
+    ? selectedPeriods.find((option) => getSavingPlanType(option) === "short")
+      ?? periodOptions.find((option) => savingPeriodMonths(option) === shortTerm.months && getSavingPlanType(option) === "short")
+    : selectedPeriods.find((option) => getSavingPlanType(option) === "goal") ?? selectedPeriods[0];
+  const planType = shortTerm ? "short" : getSavingPlanType(selectedPeriod);
   // 단기 예치 금액은 depositAmount에 있다. (예전에 monthlySavingsGoal에 넣어 둔 값은 다른 대분류 기간이 없을 때만 따른다.)
   const hasOtherPlanPeriod = selectedPeriods.some((option) => getSavingPlanType(option) !== planType);
   const amountMan =
@@ -272,7 +275,14 @@ export function buildRecommendationRequestFromProfile(profile, categories) {
     ({ optionId }) => !periodIds.has(optionId) || optionId === selectedPeriod?.optionId,
   );
 
+  if (shortTerm && selectedPeriod && !requestOptions.some((item) => item.optionId === selectedPeriod.optionId)) {
+    requestOptions.push({ categoryId: categoryIdByOptionId.get(selectedPeriod.optionId), optionId: selectedPeriod.optionId });
+  }
+  const fallbackAmount = shortTerm?.amount && shortTerm.productType === "SAVING"
+    ? shortTerm.amount * shortTerm.months
+    : shortTerm?.amount;
   return {
+    ...(shortTerm && { category: "SHORT_TERM" }),
     options: requestOptions,
     detailedOptions: {
       birthdate: profile?.birthdate ?? null,
@@ -283,7 +293,7 @@ export function buildRecommendationRequestFromProfile(profile, categories) {
       isFirstJob: profile?.isFirstJob ?? null,
       isHomeless: profile?.isHomeless ?? null,
       isHouseholder: profile?.isHouseholder ?? null,
-      ...amountFieldsByPlanType(planType, toWonFromTenThousand(amountMan), savingPeriodMonths(selectedPeriod)),
+      ...amountFieldsByPlanType(planType, toWonFromTenThousand(amountMan) ?? fallbackAmount ?? null, savingPeriodMonths(selectedPeriod)),
       neverUsedBanks: toBankCodes(profile?.neverUsedBanks ?? []),
       maturedSavingBanks: toBankCodes(profile?.maturedSavingBanks ?? []),
       selectedInterestRateOptions: [],

@@ -1,4 +1,5 @@
 import { fetchCalendar } from "../api/calendar";
+import { fetchProductDetail } from "../api/search";
 import { getRoundAlert } from "../utils/calendarNotifications";
 import JoinedProducts from "../components/JoinedProducts";
 import AccountSection from "../components/AccountSection";
@@ -821,11 +822,22 @@ export default function MyPage() {
     setEditingField(null);
   };
 
-  const handleResubmit = async () => {
+  const handleResubmit = async (joinedProduct) => {
+    if (resubmitting) return;
     setResubmitError(null);
     setResubmitting(true);
     try {
-      const request = buildRecommendationRequestFromProfile(profile, categories);
+      let shortTerm;
+      if (joinedProduct) {
+        const detail = await fetchProductDetail(joinedProduct.productId, {
+          productPropertyId: joinedProduct.productPropertyId,
+        }, accessToken);
+        const months = detail.saveTrm ?? joinedProduct.termMonths;
+        if (detail.productType === "PARKING" || (months > 0 && months <= 3)) {
+          shortTerm = { productType: detail.productType, months, amount: joinedProduct.depositAmount };
+        }
+      }
+      const request = buildRecommendationRequestFromProfile(profile, categories, shortTerm);
       const recommendation = await runProductSearch(request, accessToken, {
         selectedKeywords: buildSelectedKeywordsFromProfile(profile, categories),
       });
@@ -833,6 +845,7 @@ export default function MyPage() {
         state: {
           recommendationResult: recommendation.result,
           recommendationRequest: recommendation.request,
+          shortTermProductType: shortTerm?.productType,
         },
       });
     } catch (error) {
@@ -936,7 +949,7 @@ export default function MyPage() {
                 optionTags={optionTagsByCategory}
                 savingsGoals={savingsGoals}
                 onEditField={setEditingField}
-                onResubmit={handleResubmit}
+                onResubmit={() => handleResubmit()}
                 resubmitting={resubmitting}
                 resubmitError={resubmitError}
               />
