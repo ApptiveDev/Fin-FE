@@ -241,6 +241,16 @@ export function buildSelectedKeywordsFromProfile(profile, categories) {
   return { benefits: pick("benefits"), bankRelation: pick("bankRelation") };
 }
 
+// 가입 기간은 직접 입력한 값이고, 상세의 대표 옵션은 다른 기간일 수 있다.
+export function getJoinedShortTermGoal(joined, detail, favorite) {
+  const productType = detail.productType ?? joined.productType ?? favorite?.productType;
+  const months = [joined.termMonths, favorite?.saveTrm, detail.saveTrm]
+    .map(Number)
+    .find((value) => value === 1 || value === 3);
+  if (productType !== "PARKING" && !months) return undefined;
+  return { productType: productType ?? "DEPOSIT", months, amount: joined.depositAmount };
+}
+
 export function buildRecommendationRequestFromProfile(profile, categories, shortTerm) {
   const categoryIdByOptionId = new Map();
   (categories || []).forEach((category) => {
@@ -259,8 +269,8 @@ export function buildRecommendationRequestFromProfile(profile, categories, short
   const periodOptions = findCategoryByGroup(categories, "savingPeriod")?.options || [];
   const selectedPeriods = periodOptions.filter((option) => (profile?.selectedOptionIds || []).includes(option.optionId));
   const selectedPeriod = shortTerm
-    ? selectedPeriods.find((option) => getSavingPlanType(option) === "short")
-      ?? periodOptions.find((option) => savingPeriodMonths(option) === shortTerm.months && getSavingPlanType(option) === "short")
+    ? periodOptions.find((option) => savingPeriodMonths(option) === shortTerm.months)
+      ?? selectedPeriods.find((option) => getSavingPlanType(option) === "short")
     : selectedPeriods.find((option) => getSavingPlanType(option) === "goal") ?? selectedPeriods[0];
   const planType = shortTerm ? "short" : getSavingPlanType(selectedPeriod);
   // 단기 예치 금액은 depositAmount에 있다. (예전에 monthlySavingsGoal에 넣어 둔 값은 다른 대분류 기간이 없을 때만 따른다.)
@@ -278,7 +288,7 @@ export function buildRecommendationRequestFromProfile(profile, categories, short
   if (shortTerm && selectedPeriod && !requestOptions.some((item) => item.optionId === selectedPeriod.optionId)) {
     requestOptions.push({ categoryId: categoryIdByOptionId.get(selectedPeriod.optionId), optionId: selectedPeriod.optionId });
   }
-  const fallbackAmount = shortTerm?.amount && shortTerm.productType === "SAVING"
+  const fallbackAmount = shortTerm?.amount && shortTerm.productType === "SAVING" && shortTerm.months
     ? shortTerm.amount * shortTerm.months
     : shortTerm?.amount;
   return {

@@ -10,7 +10,7 @@ import EditFieldModal from "../components/MyPageEditModals";
 import { MOCK_SAVINGS_GOALS } from "../data/mypage";
 import heartIcon from "../assets/green_heart.png";
 import { useAuth } from "../context/AuthContext";
-import { buildRecommendationRequestFromProfile, buildSelectedKeywordsFromProfile } from "../utils/recommendationPayload";
+import { buildRecommendationRequestFromProfile, buildSelectedKeywordsFromProfile, getJoinedShortTermGoal } from "../utils/recommendationPayload";
 import { runProductSearch } from "../utils/productSearch";
 import {
   categoryOfGoalKey,
@@ -832,10 +832,8 @@ export default function MyPage() {
         const detail = await fetchProductDetail(joinedProduct.productId, {
           productPropertyId: joinedProduct.productPropertyId,
         }, accessToken);
-        const months = detail.saveTrm ?? joinedProduct.termMonths;
-        if (detail.productType === "PARKING" || (months > 0 && months <= 3)) {
-          shortTerm = { productType: detail.productType, months, amount: joinedProduct.depositAmount };
-        }
+        const favorite = favorites.find((item) => item.productPropertyId === joinedProduct.productPropertyId);
+        shortTerm = getJoinedShortTermGoal(joinedProduct, detail, favorite);
       }
       const request = buildRecommendationRequestFromProfile(profile, categories, shortTerm);
       const recommendation = await runProductSearch(request, accessToken, {
